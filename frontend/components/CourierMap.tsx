@@ -1,25 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, ActivityIndicator } from 'react-native';
-import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
+import { View, StyleSheet, ActivityIndicator, Platform, Text } from 'react-native';
 import api from '../services/api';
 import Colors from '../constants/Colors';
 
-interface CourierLocation {
-  courier_id: string;
-  courier_name: string;
-  lat: number;
-  lng: number;
-  status: string;
-}
-
 export default function CourierMap() {
-  const [locations, setLocations] = useState<CourierLocation[]>([]);
+  const [locations, setLocations] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    loadLocations();
-    const interval = setInterval(loadLocations, 10000);
-    return () => clearInterval(interval);
+    if (Platform.OS !== 'web') {
+      loadLocations();
+      const interval = setInterval(loadLocations, 10000);
+      return () => clearInterval(interval);
+    }
+    setLoading(false);
   }, []);
 
   const loadLocations = async () => {
@@ -33,6 +27,15 @@ export default function CourierMap() {
     }
   };
 
+  if (Platform.OS === 'web') {
+    return (
+      <View style={[styles.container, styles.center]}>
+        <Text style={styles.webText}>Harita sadece mobilde çalışır</Text>
+        <Text style={styles.webSubtext}>Expo Go ile telefonda görüntüleyin</Text>
+      </View>
+    );
+  }
+
   if (loading) {
     return (
       <View style={[styles.container, styles.center]}>
@@ -40,6 +43,10 @@ export default function CourierMap() {
       </View>
     );
   }
+
+  // Dynamic import for native only
+  const MapView = require('react-native-maps').default;
+  const { Marker, PROVIDER_GOOGLE } = require('react-native-maps');
 
   const initialRegion = locations.length > 0
     ? { latitude: locations[0].lat, longitude: locations[0].lng, latitudeDelta: 0.1, longitudeDelta: 0.1 }
@@ -53,7 +60,7 @@ export default function CourierMap() {
       showsUserLocation
       showsMyLocationButton
     >
-      {locations.map((loc) => (
+      {locations.map((loc: any) => (
         <Marker
           key={loc.courier_id}
           coordinate={{ latitude: loc.lat, longitude: loc.lng }}
@@ -70,4 +77,6 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   center: { justifyContent: 'center', alignItems: 'center', backgroundColor: Colors.dark.background },
   map: { flex: 1 },
+  webText: { fontSize: 18, color: Colors.dark.text, fontWeight: '600' },
+  webSubtext: { fontSize: 14, color: Colors.dark.textSecondary, marginTop: 8 },
 });
