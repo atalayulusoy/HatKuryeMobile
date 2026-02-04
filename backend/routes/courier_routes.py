@@ -139,3 +139,113 @@ async def delete_courier(
     await db.couriers.delete_one({"id": courier_id})
     
     return {"message": "Kurye başarıyla silindi"}
+
+# ========== GPS TRACKING ENDPOINTS ==========
+
+@router.post("/location")
+async def update_courier_location(
+    location: CourierLocationUpdate,
+    db=Depends(get_database),
+    current_user: dict = Depends(get_current_user)
+):
+    """Update courier GPS location (Courier only)"""
+    
+    if current_user["role"] != "courier":
+        raise HTTPException(status_code=403, detail="Sadece kuryeler konum güncelleyebilir")
+    
+    courier_id = current_user["courier_id"]
+    
+    # Update courier location
+    update_data = {
+        "current_location": {
+            "lat": location.lat,
+            "lng": location.lng,
+            "accuracy": location.accuracy,
+            "updated_at": location.timestamp or datetime.now(timezone.utc).isoformat()
+        }
+    }
+    
+    result = await db.couriers.update_one(
+        {"id": courier_id},
+        {"$set": update_data}
+    )
+    
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Kurye bulunamadı")
+    
+    return {"message": "Konum güncellendi", "courier_id": courier_id}
+
+@router.get("/locations", response_model=List[CourierLocationResponse])
+async def get_courier_locations(
+    status: Optional[str] = None,
+    db=Depends(get_database),
+    current_user: dict = Depends(get_current_user)
+):
+    """Get all courier locations (Admin/Restaurant)"""
+    
+    if current_user["role"] not in ["admin", "restaurant"]:
+        raise HTTPException(status_code=403, detail="Yetkisiz erişim")
+    
+    query = {}
+    if status:
+        query["status"] = status
+    
+    # Only get couriers with location data
+    query["current_location"] = {"$exists": True}
+    
+    couriers = await db.couriers.find(query, {"_id": 0}).to_list(1000)
+    
+    locations = []
+    for courier in couriers:
+        if "current_location" in courier:
+            loc = courier["current_location"]
+            locations.append(CourierLocationResponse(
+                courier_id=courier["id"],
+                courier_name=courier["name"],
+                lat=loc["lat"],
+                lng=loc["lng"],
+                accuracy=loc.get("accuracy"),
+                status=courier["status"],
+                updated_at=loc.get("updated_at", "")
+            ))
+    
+    return locations
+
+@router.get("/nearby")
+async def get_nearby_couriers(
+    lat: float,
+    lng: float,
+    max_distance_km: float = 5.0,
+    db=Depends(get_database),
+    current_user: dict = Depends(get_current_user)
+):
+    """Get nearby available couriers (Admin/Restaurant)"""
+    
+    if current_user["role"] not in ["admin", "restaurant"]:
+        raise HTTPException(status_code=403, detail="Yetkisiz erişim")
+    
+    # Get available couriers with location
+    couriers = await db.couriers.find({
+        "status": "available",
+        "current_location": {"$exists": True}
+    }, {"_id": 0}).to_list(1000)
+    
+    nearby = []
+    for courier in couriers:
+        if "current_location" in courier:
+            loc = courier["current_location"]
+            distance = calculate_distance_km(lat, lng, loc["lat"], loc["lng"])
+            
+            if distance <= max_distance_km:
+                nearby.append({
+                    "courier_id": courier["id"],
+                    "courier_name": courier["name"],
+                    "distance_km": distance,
+                    "vehicle_type": courier.get("vehicle_type", "motorcycle"),
+                    "location": loc
+                })
+    
+    # Sort by distance
+    nearby.sort(key=lambda x: x["distance_km"])
+    
+    return nearby
