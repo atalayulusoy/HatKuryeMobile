@@ -33,6 +33,8 @@ export default function TabLayout() {
         <Tabs.Screen name="restaurant-order" options={{ title: 'Sipariş Oluştur', tabBarIcon: ({ color }) => <Ionicons name="add-circle-outline" size={24} color={color} /> }} />
         <Tabs.Screen name="admin-dashboard" options={{ href: null }} />
         <Tabs.Screen name="admin-orders" options={{ href: null }} />
+        <Tabs.Screen name="admin-restaurants" options={{ href: null }} />
+        <Tabs.Screen name="admin-couriers" options={{ href: null }} />
         <Tabs.Screen name="admin-map" options={{ href: null }} />
         <Tabs.Screen name="courier-active" options={{ href: null }} />
         <Tabs.Screen name="courier-history" options={{ href: null }} />
@@ -47,6 +49,8 @@ export default function TabLayout() {
         <Tabs.Screen name="courier-history" options={{ title: 'Geçmiş', tabBarIcon: ({ color }) => <Ionicons name="archive-outline" size={24} color={color} /> }} />
         <Tabs.Screen name="admin-dashboard" options={{ href: null }} />
         <Tabs.Screen name="admin-orders" options={{ href: null }} />
+        <Tabs.Screen name="admin-restaurants" options={{ href: null }} />
+        <Tabs.Screen name="admin-couriers" options={{ href: null }} />
         <Tabs.Screen name="admin-map" options={{ href: null }} />
         <Tabs.Screen name="restaurant-order" options={{ href: null }} />
       </Tabs>
