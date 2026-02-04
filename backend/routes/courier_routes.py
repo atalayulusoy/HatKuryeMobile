@@ -50,13 +50,10 @@ async def create_courier(
     await db.couriers.insert_one(courier_doc)
     
     # Eğer email + password verildiyse courier için login hesabı oluştur
-    if courier.email:
+    if courier.email and courier.password:
         existing_user = await db.users.find_one({"email": courier.email})
         if existing_user:
             raise HTTPException(status_code=400, detail="Bu email zaten kullanıcı olarak kayıtlı")
-
-        if courier.email and not getattr(courier, "password", None):
-            pass  # Email yoksa password da gerekmez
 
         user_doc = {
             "email": courier.email,
