@@ -2,7 +2,7 @@ import { Tabs, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../contexts/AuthContext';
 import { useEffect } from 'react';
-import { TouchableOpacity } from 'react-native';
+import { TouchableOpacity, Platform } from 'react-native';
 import Colors from '../../constants/Colors';
 
 export default function TabLayout() {
@@ -17,7 +17,7 @@ export default function TabLayout() {
       <Tabs screenOptions={{ tabBarActiveTintColor: Colors.dark.primary, tabBarInactiveTintColor: Colors.dark.textSecondary, tabBarStyle: { backgroundColor: Colors.dark.card, borderTopColor: Colors.dark.border }, headerStyle: { backgroundColor: Colors.dark.card }, headerTintColor: Colors.dark.text, headerRight: () => <TouchableOpacity onPress={logout} style={{ marginRight: 16 }}><Ionicons name="log-out-outline" size={24} color={Colors.dark.text} /></TouchableOpacity> }}>
         <Tabs.Screen name="admin-dashboard" options={{ title: 'Dashboard', tabBarIcon: ({ color }) => <Ionicons name="grid-outline" size={24} color={color} /> }} />
         <Tabs.Screen name="admin-orders" options={{ title: 'Siparişler', tabBarIcon: ({ color }) => <Ionicons name="list-outline" size={24} color={color} /> }} />
-        <Tabs.Screen name="admin-map" options={{ title: 'Harita', tabBarIcon: ({ color }) => <Ionicons name="map-outline" size={24} color={color} /> }} />
+        {Platform.OS !== 'web' && <Tabs.Screen name="admin-map" options={{ title: 'Harita', tabBarIcon: ({ color }) => <Ionicons name="map-outline" size={24} color={color} /> }} />}
         <Tabs.Screen name="restaurant-order" options={{ href: null }} />
         <Tabs.Screen name="courier-active" options={{ href: null }} />
         <Tabs.Screen name="courier-history" options={{ href: null }} />
