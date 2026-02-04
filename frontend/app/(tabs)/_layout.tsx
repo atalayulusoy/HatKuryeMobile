@@ -16,6 +16,8 @@ export default function TabLayout() {
     return (
       <Tabs screenOptions={{ tabBarActiveTintColor: Colors.dark.primary, tabBarInactiveTintColor: Colors.dark.textSecondary, tabBarStyle: { backgroundColor: Colors.dark.card, borderTopColor: Colors.dark.border }, headerStyle: { backgroundColor: Colors.dark.card }, headerTintColor: Colors.dark.text, headerRight: () => <TouchableOpacity onPress={logout} style={{ marginRight: 16 }}><Ionicons name="log-out-outline" size={24} color={Colors.dark.text} /></TouchableOpacity> }}>
         <Tabs.Screen name="admin-dashboard" options={{ title: 'Dashboard', tabBarIcon: ({ color }) => <Ionicons name="grid-outline" size={24} color={color} /> }} />
+        <Tabs.Screen name="admin-restaurants" options={{ title: 'Restoranlar', tabBarIcon: ({ color }) => <Ionicons name="restaurant-outline" size={24} color={color} /> }} />
+        <Tabs.Screen name="admin-couriers" options={{ title: 'Kuryeler', tabBarIcon: ({ color }) => <Ionicons name="bicycle-outline" size={24} color={color} /> }} />
         <Tabs.Screen name="admin-orders" options={{ title: 'Siparişler', tabBarIcon: ({ color }) => <Ionicons name="list-outline" size={24} color={color} /> }} />
         {Platform.OS !== 'web' && <Tabs.Screen name="admin-map" options={{ title: 'Harita', tabBarIcon: ({ color }) => <Ionicons name="map-outline" size={24} color={color} /> }} />}
         <Tabs.Screen name="restaurant-order" options={{ href: null }} />
