@@ -214,3 +214,82 @@ async def delete_order(
 
     await db.orders.delete_one({"id": order_id})
     return {"message": "Sipariş başarıyla silindi"}
+
+# ========== DELIVERY PHOTO UPLOAD ==========
+
+@router.post("/{order_id}/photo")
+async def upload_delivery_photo(
+    order_id: str,
+    photo_data: DeliveryPhotoUpload,
+    db=Depends(get_database),
+    current_user: dict = Depends(get_current_user)
+):
+    """Upload delivery photo (Courier or Admin)"""
+    
+    if current_user["role"] not in ["courier", "admin"]:
+        raise HTTPException(status_code=403, detail="Sadece kuryeler teslimat fotoğrafı yükleyebilir")
+    
+    order = await db.orders.find_one({"id": order_id})
+    if not order:
+        raise HTTPException(status_code=404, detail="Sipariş bulunamadı")
+    
+    # If courier, check if this is their order
+    if current_user["role"] == "courier" and order.get("courier_id") != current_user["courier_id"]:
+        raise HTTPException(status_code=403, detail="Bu siparişe fotoğraf yükleme yetkiniz yok")
+    
+    # Update order with photo
+    await db.orders.update_one(
+        {"id": order_id},
+        {"$set": {
+            "delivery_photo": photo_data.photo_base64,
+            "delivery_photo_notes": photo_data.notes,
+            "delivery_photo_uploaded_at": datetime.now(timezone.utc).isoformat()
+        }}
+    )
+    
+    return {"message": "Teslimat fotoğrafı yüklendi", "order_id": order_id}
+
+@router.put("/{order_id}/status")
+async def update_order_status_by_courier(
+    order_id: str,
+    status: OrderStatus,
+    db=Depends(get_database),
+    current_user: dict = Depends(get_current_user)
+):
+    """Update order status (Courier)"""
+    
+    if current_user["role"] != "courier":
+        raise HTTPException(status_code=403, detail="Sadece kuryeler sipariş durumunu güncelleyebilir")
+    
+    order = await db.orders.find_one({"id": order_id})
+    if not order:
+        raise HTTPException(status_code=404, detail="Sipariş bulunamadı")
+    
+    if order.get("courier_id") != current_user["courier_id"]:
+        raise HTTPException(status_code=403, detail="Bu sipariş size atanmamış")
+    
+    update_dict = {"status": status.value}
+    
+    # If order delivered, update timestamps
+    if status == OrderStatus.DELIVERED:
+        update_dict["delivered_at"] = datetime.now(timezone.utc).isoformat()
+        
+        # Free up courier
+        await db.couriers.update_one(
+            {"id": current_user["courier_id"]},
+            {
+                "$set": {"status": "available", "current_order_id": None},
+                "$inc": {"total_deliveries": 1}
+            }
+        )
+    elif status == OrderStatus.IN_TRANSIT:
+        # Set courier status to busy
+        await db.couriers.update_one(
+            {"id": current_user["courier_id"]},
+            {"$set": {"status": "busy"}}
+        )
+    
+    await db.orders.update_one({"id": order_id}, {"$set": update_dict})
+    
+    updated_order = await db.orders.find_one({"id": order_id}, {"_id": 0})
+    return OrderResponse(**updated_order)
