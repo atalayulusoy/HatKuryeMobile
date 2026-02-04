@@ -1,7 +1,10 @@
 from fastapi import APIRouter, HTTPException, Depends
 from typing import List, Optional
 from datetime import datetime, timezone
-from models import OrderCreate, OrderCreateWithLocation, OrderUpdate, OrderResponse, OrderStatus, PaymentStatus
+from models import (
+    OrderCreate, OrderCreateWithLocation, OrderUpdate, OrderResponse,
+    OrderStatus, PaymentStatus, DeliveryPhotoUpload
+)
 from auth import get_current_user, require_role
 from database import get_database
 from telegram_service import telegram_service
