@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import CourierMap from '../../components/CourierMap';
-import Colors from '../../constants/Colors';
+import CourierMap from '../components/CourierMap';
+import Colors from '../constants/Colors';
 
 export default function AdminMap() {
   return (

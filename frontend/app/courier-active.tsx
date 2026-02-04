@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, ActivityIndicator, Image } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import api from '../../services/api';
-import Colors from '../../constants/Colors';
+import api from '../services/api';
+import Colors from '../constants/Colors';
 import { Ionicons } from '@expo/vector-icons';
-import { useAuth } from '../../contexts/AuthContext';
-import { useLocationTracking } from '../../hooks/useLocation';
-import { useNotifications } from '../../hooks/useNotifications';
+import { useAuth } from '../contexts/AuthContext';
+import { useLocationTracking } from '../hooks/useLocation';
+import { useNotifications } from '../hooks/useNotifications';
 
 export default function CourierActive() {
   const [order, setOrder] = useState<any>(null);
