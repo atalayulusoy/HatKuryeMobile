@@ -7,9 +7,7 @@ import { Picker } from '@react-native-picker/picker';
 const MAHALLELER = [
   'Akevler', 'Ardağ', 'Avcılar', 'Bahcesehir 1', 'Bahcesehir 2', 'Birlik', 'Cumhuriyet',
   'Delibahce', 'Esenkent', 'Esenyurt', 'Fatih', 'Firuzköy', 'Güzelyurt', 'Haramidere',
-  'Hasanpaşa', 'Hoşdünya', 'İnönü', 'Karanlık', 'Kemer', 'Kentsi
-
-ti', 'Kıracdere',
+  'Hasanpaşa', 'Hoşdünya', 'İnönü', 'Karanlık', 'Kemer', 'Kentsinti', 'Kıracdere',
   'Mehterzıngal', 'Orucreis', 'Pinartepe', 'Saadetdere', 'Talatpaşa', 'Tayünkent',
   'Turgut Reis', 'Türkobağı', 'Yenikent', 'Yenisehir', 'Yenizağanos', 'Zafer',
 ];
