@@ -165,3 +165,35 @@ class Location(BaseModel):
 # OrderCreate güncelleme - customer_location destekle
 class OrderCreateWithLocation(OrderCreate):
     customer_location: Optional[dict] = None
+
+# GPS Location Models
+class CourierLocationUpdate(BaseModel):
+    lat: float
+    lng: float
+    accuracy: Optional[float] = None
+    timestamp: Optional[str] = None
+
+class CourierLocationResponse(BaseModel):
+    courier_id: str
+    courier_name: str
+    lat: float
+    lng: float
+    accuracy: Optional[float] = None
+    status: str
+    updated_at: str
+
+# Notification Models
+class NotificationTokenRegister(BaseModel):
+    expo_push_token: str
+    device_id: Optional[str] = None
+
+class NotificationSend(BaseModel):
+    user_id: str
+    title: str
+    body: str
+    data: Optional[dict] = None
+
+# Photo Upload Model
+class DeliveryPhotoUpload(BaseModel):
+    photo_base64: str
+    notes: Optional[str] = None
