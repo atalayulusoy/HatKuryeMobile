@@ -1,12 +1,29 @@
 from fastapi import APIRouter, HTTPException, Depends
-from typing import List
+from typing import List, Optional
 from datetime import datetime, timezone
-from models import CourierCreate, CourierUpdate, CourierResponse, CourierStatus
+from models import (
+    CourierCreate, CourierUpdate, CourierResponse, CourierStatus,
+    CourierLocationUpdate, CourierLocationResponse
+)
 from database import get_database
-from auth import require_role, hash_password
+from auth import require_role, hash_password, get_current_user
 import uuid
+from math import radians, sin, cos, sqrt, atan2
 
 router = APIRouter(prefix="/couriers", tags=["couriers"])
+
+def calculate_distance_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+    """Calculate distance between two points in kilometers using Haversine formula"""
+    R = 6371  # Earth radius in kilometers
+    
+    lat1, lng1, lat2, lng2 = map(radians, [lat1, lng1, lat2, lng2])
+    dlat = lat2 - lat1
+    dlng = lng2 - lng1
+    
+    a = sin(dlat/2)**2 + cos(lat1) * cos(lat2) * sin(dlng/2)**2
+    c = 2 * atan2(sqrt(a), sqrt(1-a))
+    
+    return round(R * c, 2)
 
 @router.post("", response_model=CourierResponse)
 async def create_courier(
