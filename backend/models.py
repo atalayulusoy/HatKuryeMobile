@@ -80,6 +80,7 @@ class CourierCreate(BaseModel):
     name: str
     phone: str
     email: Optional[EmailStr] = None
+    password: Optional[str] = None
     vehicle_type: str = "motorcycle"
 
 class CourierUpdate(BaseModel):
