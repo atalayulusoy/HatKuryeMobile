@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, RefreshControl, ActivityIndicator, TouchableOpacity, TextInput, Alert, Modal } from 'react-native';
-import { Picker } from '@react-native-picker/picker';
 import api from '../../services/api';
 import Colors from '../../constants/Colors';
 import { Ionicons } from '@expo/vector-icons';
