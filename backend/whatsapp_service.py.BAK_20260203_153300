@@ -1,0 +1,90 @@
+import os
+import httpx
+from typing import Optional
+import logging
+
+logger = logging.getLogger(__name__)
+
+# MOCK implementation - replace with actual WhatsApp Business API
+class WhatsAppService:
+    def __init__(self):
+        self.api_key = os.getenv("WHATSAPP_API_KEY")
+        self.group_id = os.getenv("WHATSAPP_GROUP_ID", "DEFAULT_GROUP")
+        self.mock_mode = not self.api_key
+        
+    async def send_order_notification(self, order_data: dict) -> dict:
+        """Send order notification to WhatsApp group"""
+        
+        message = self._format_order_message(order_data)
+        
+        if self.mock_mode:
+            logger.info(f"[MOCK] WhatsApp mesajı gönderildi:\n{message}")
+            return {
+                "success": True,
+                "message_id": "mock_123456",
+                "status": "sent",
+                "mock": True
+            }
+        
+        # Actual WhatsApp Business API implementation
+        try:
+            async with httpx.AsyncClient() as client:
+                response = await client.post(
+                    "https://graph.facebook.com/v18.0/YOUR_PHONE_ID/messages",
+                    headers={
+                        "Authorization": f"Bearer {self.api_key}",
+                        "Content-Type": "application/json"
+                    },
+                    json={
+                        "messaging_product": "whatsapp",
+                        "to": self.group_id,
+                        "type": "text",
+                        "text": {"body": message}
+                    },
+                    timeout=10.0
+                )
+                response.raise_for_status()
+                return {
+                    "success": True,
+                    "message_id": response.json().get("messages", [{}])[0].get("id"),
+                    "status": "sent"
+                }
+        except Exception as e:
+            logger.error(f"WhatsApp mesajı gönderilemedi: {str(e)}")
+            return {
+                "success": False,
+                "error": str(e)
+            }
+    
+    def _format_order_message(self, order_data: dict) -> str:
+        """Format order data for WhatsApp message"""
+        address = order_data.get("address", {})
+        
+        message = f"""🚴 YENİ SİPARİŞ!
+
+📍 ADRES:
+Mahalle: {address.get('mahalle', 'N/A')}
+Sokak: {address.get('sokak', 'N/A')}
+Bina No: {address.get('bina_no', 'N/A')}
+Daire No: {address.get('daire_no', 'N/A')}
+
+📦 PAKET: {order_data.get('package_description', 'N/A')}
+
+🏪 RESTORAN: {order_data.get('restaurant_name', 'N/A')}
+
+📱 ALICI: {order_data.get('recipient_name', 'N/A')}
+Telefon: {order_data.get('recipient_phone', 'N/A')}
+
+📝 SİPARİŞ NO: {order_data.get('id', 'N/A')}
+⏰ Zaman: {order_data.get('created_at', 'N/A')}
+        """
+        
+        if order_data.get('notes'):
+            message += f"\n📌 Not: {order_data['notes']}"
+        
+        if address.get('tarif'):
+            message += f"\n\n🗺️ Tarif: {address['tarif']}"
+        
+        return message.strip()
+
+whatsapp_service = WhatsAppService()
