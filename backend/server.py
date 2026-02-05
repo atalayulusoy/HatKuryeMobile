@@ -7,7 +7,7 @@ import logging
 from database import client
 
 # Import routes
-from routes import auth_routes, restaurant_routes, courier_routes, order_routes, stats_routes, notification_routes
+from routes import auth_routes, restaurant_routes, courier_routes, order_routes, stats_routes, notification_routes, report_routes
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
