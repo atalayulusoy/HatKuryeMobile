@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, RefreshControl, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, RefreshControl, ActivityIndicator, SafeAreaView } from 'react-native';
 import api from '../services/api';
 import Colors from '../constants/Colors';
 import { Ionicons } from '@expo/vector-icons';
+import AdminNav from '../components/AdminNav';
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState<any>(null);
