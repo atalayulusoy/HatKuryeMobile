@@ -1,12 +1,26 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ScrollView, ActivityIndicator, Platform } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ScrollView, ActivityIndicator, Platform, Modal, Dimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
 import { Ionicons } from '@expo/vector-icons';
+import * as Location from 'expo-location';
 
 const api = axios.create({ baseURL: process.env.EXPO_PUBLIC_BACKEND_URL + '/api' });
 api.interceptors.request.use(async (config) => { const token = await AsyncStorage.getItem('token'); if (token) config.headers.Authorization = `Bearer ${token}`; return config; });
+
+// Dynamic import for MapView (only on mobile)
+let MapView: any = null;
+let Marker: any = null;
+if (Platform.OS !== 'web') {
+  try {
+    const Maps = require('react-native-maps');
+    MapView = Maps.default;
+    Marker = Maps.Marker;
+  } catch (e) {
+    console.log('Maps not available');
+  }
+}
 
 export default function Restaurant() {
   const [activeTab, setActiveTab] = useState('create');
@@ -18,9 +32,24 @@ export default function Restaurant() {
   const [orders, setOrders] = useState([]);
   const [user, setUser] = useState(null);
   const [location, setLocation] = useState({ lat: 41.0256, lng: 28.6856 });
+  const [showMapModal, setShowMapModal] = useState(false);
+  const [tempLocation, setTempLocation] = useState({ lat: 41.0256, lng: 28.6856 });
   const router = useRouter();
 
-  useEffect(() => { loadUser(); }, []);
+  useEffect(() => { loadUser(); getCurrentLocation(); }, []);
+
+  const getCurrentLocation = async () => {
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status === 'granted') {
+        const loc = await Location.getCurrentPositionAsync({});
+        setLocation({ lat: loc.coords.latitude, lng: loc.coords.longitude });
+        setTempLocation({ lat: loc.coords.latitude, lng: loc.coords.longitude });
+      }
+    } catch (e) {
+      console.log('Location error:', e);
+    }
+  };
 
   const loadUser = async () => {
     const u = JSON.parse(await AsyncStorage.getItem('user'));
@@ -65,7 +94,19 @@ export default function Restaurant() {
     } catch (e) { Alert.alert('Hata', 'Oluşturulamadı'); } finally { setLoading(false); }
   };
 
+  const openMapModal = () => {
+    setTempLocation(location);
+    setShowMapModal(true);
+  };
+
+  const confirmLocation = () => {
+    setLocation(tempLocation);
+    setShowMapModal(false);
+  };
+
   const logout = async () => { await AsyncStorage.clear(); router.replace('/'); };
+
+  const screenWidth = Dimensions.get('window').width;
 
   return (
     <View style={s.c}>
@@ -89,11 +130,23 @@ export default function Restaurant() {
             <Text style={s.label}>Müşteri Adresi</Text>
             <TextInput style={s.input} placeholder="Mahalle, Sokak" placeholderTextColor="#6B7280" value={addr} onChangeText={setAddr} />
             
-            <Text style={s.label}>Müşteri Konumu (Harita - sadece mobilde)</Text>
-            <View style={{backgroundColor:'#27272A',padding:14,borderRadius:8,marginBottom:12}}>
-              <Text style={{color:'#10B981',fontSize:14}}>📍 Konum: {location.lat.toFixed(4)}, {location.lng.toFixed(4)}</Text>
-              {Platform.OS === 'web' && <Text style={{color:'#6B7280',fontSize:12,marginTop:4}}>Harita mobil cihazda çalışır</Text>}
-            </View>
+            <Text style={s.label}>Müşteri Konumu</Text>
+            <TouchableOpacity 
+              style={{backgroundColor:'#27272A',padding:14,borderRadius:8,marginBottom:12,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}
+              onPress={Platform.OS !== 'web' ? openMapModal : undefined}
+            >
+              <View style={{flexDirection:'row',alignItems:'center',gap:8}}>
+                <Ionicons name="location" size={20} color="#10B981" />
+                <Text style={{color:'#10B981',fontSize:14}}>
+                  {location.lat.toFixed(4)}, {location.lng.toFixed(4)}
+                </Text>
+              </View>
+              {Platform.OS !== 'web' ? (
+                <Ionicons name="map-outline" size={20} color="#A1A1AA" />
+              ) : (
+                <Text style={{color:'#6B7280',fontSize:12}}>Harita mobilde</Text>
+              )}
+            </TouchableOpacity>
             
             <Text style={s.label}>Paket Bilgisi</Text>
             <TextInput style={s.input} placeholder="2 Pizza, 1 Kola" placeholderTextColor="#6B7280" value={pkg} onChangeText={setPkg} />
@@ -123,6 +176,62 @@ export default function Restaurant() {
           ))
         )}
       </ScrollView>
+
+      {/* Map Modal for Mobile */}
+      <Modal visible={showMapModal} animationType="slide">
+        <View style={{flex:1,backgroundColor:'#18181B'}}>
+          <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',padding:16,backgroundColor:'#27272A'}}>
+            <TouchableOpacity onPress={() => setShowMapModal(false)}>
+              <Text style={{color:'#EF4444',fontSize:16}}>İptal</Text>
+            </TouchableOpacity>
+            <Text style={{color:'#FAFAFA',fontSize:18,fontWeight:'600'}}>Konum Seç</Text>
+            <TouchableOpacity onPress={confirmLocation}>
+              <Text style={{color:'#10B981',fontSize:16,fontWeight:'600'}}>Tamam</Text>
+            </TouchableOpacity>
+          </View>
+          
+          {Platform.OS !== 'web' && MapView ? (
+            <MapView
+              style={{flex:1}}
+              initialRegion={{
+                latitude: tempLocation.lat,
+                longitude: tempLocation.lng,
+                latitudeDelta: 0.01,
+                longitudeDelta: 0.01,
+              }}
+              onPress={(e: any) => {
+                const { latitude, longitude } = e.nativeEvent.coordinate;
+                setTempLocation({ lat: latitude, lng: longitude });
+              }}
+            >
+              {Marker && (
+                <Marker
+                  coordinate={{ latitude: tempLocation.lat, longitude: tempLocation.lng }}
+                  draggable
+                  onDragEnd={(e: any) => {
+                    const { latitude, longitude } = e.nativeEvent.coordinate;
+                    setTempLocation({ lat: latitude, lng: longitude });
+                  }}
+                />
+              )}
+            </MapView>
+          ) : (
+            <View style={{flex:1,justifyContent:'center',alignItems:'center'}}>
+              <Ionicons name="map-outline" size={64} color="#6B7280" />
+              <Text style={{color:'#A1A1AA',marginTop:16}}>Harita yalnızca mobil cihazda çalışır</Text>
+            </View>
+          )}
+          
+          <View style={{padding:16,backgroundColor:'#27272A'}}>
+            <Text style={{color:'#A1A1AA',textAlign:'center'}}>
+              Haritaya dokunarak veya işaretçiyi sürükleyerek konum seçin
+            </Text>
+            <Text style={{color:'#10B981',textAlign:'center',marginTop:8,fontSize:16,fontWeight:'600'}}>
+              📍 {tempLocation.lat.toFixed(6)}, {tempLocation.lng.toFixed(6)}
+            </Text>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
