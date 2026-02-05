@@ -4,7 +4,6 @@ import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
 import { Ionicons } from '@expo/vector-icons';
-import MapView, { Marker } from 'react-native-maps';
 
 const api = axios.create({ baseURL: process.env.EXPO_PUBLIC_BACKEND_URL + '/api' });
 api.interceptors.request.use(async (config) => { const token = await AsyncStorage.getItem('token'); if (token) config.headers.Authorization = `Bearer ${token}`; return config; });
@@ -19,7 +18,6 @@ export default function Restaurant() {
   const [orders, setOrders] = useState([]);
   const [user, setUser] = useState(null);
   const [location, setLocation] = useState({ lat: 41.0256, lng: 28.6856 });
-  const [showMap, setShowMap] = useState(false);
   const router = useRouter();
 
   useEffect(() => { loadUser(); }, []);
@@ -91,19 +89,11 @@ export default function Restaurant() {
             <Text style={s.label}>Müşteri Adresi</Text>
             <TextInput style={s.input} placeholder="Mahalle, Sokak" placeholderTextColor="#6B7280" value={addr} onChangeText={setAddr} />
             
-            <Text style={s.label}>Müşteri Konumu</Text>
-            <TouchableOpacity style={{backgroundColor:'#27272A',padding:14,borderRadius:8,marginBottom:12,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}} onPress={() => setShowMap(!showMap)}>
-              <Text style={{color:'#10B981',fontSize:14}}>📍 Haritada Seç ({location.lat.toFixed(4)}, {location.lng.toFixed(4)})</Text>
-              <Ionicons name={showMap ? 'chevron-up' : 'chevron-down'} size={20} color="#10B981" />
-            </TouchableOpacity>
-            
-            {showMap && Platform.OS !== 'web' && (
-              <View style={{height:200,borderRadius:12,overflow:'hidden',marginBottom:12}}>
-                <MapView style={{flex:1}} initialRegion={{latitude:location.lat,longitude:location.lng,latitudeDelta:0.01,longitudeDelta:0.01}} onPress={(e) => setLocation({lat:e.nativeEvent.coordinate.latitude,lng:e.nativeEvent.coordinate.longitude})}>
-                  <Marker coordinate={{latitude:location.lat,longitude:location.lng}} title="Müşteri Konumu" />
-                </MapView>
-              </View>
-            )}
+            <Text style={s.label}>Müşteri Konumu (Harita - sadece mobilde)</Text>
+            <View style={{backgroundColor:'#27272A',padding:14,borderRadius:8,marginBottom:12}}>
+              <Text style={{color:'#10B981',fontSize:14}}>📍 Konum: {location.lat.toFixed(4)}, {location.lng.toFixed(4)}</Text>
+              {Platform.OS === 'web' && <Text style={{color:'#6B7280',fontSize:12,marginTop:4}}>Harita mobil cihazda çalışır</Text>}
+            </View>
             
             <Text style={s.label}>Paket Bilgisi</Text>
             <TextInput style={s.input} placeholder="2 Pizza, 1 Kola" placeholderTextColor="#6B7280" value={pkg} onChangeText={setPkg} />
@@ -118,21 +108,19 @@ export default function Restaurant() {
         )}
 
         {activeTab === 'history' && (
-          <>
-            {orders.map(o => (
-              <View key={o.id} style={s.card}>
-                <View style={{flexDirection:'row',justifyContent:'space-between',marginBottom:8}}>
-                  <Text style={s.cardTitle}>{o.address?.mahalle}</Text>
-                  <View style={{backgroundColor:o.status==='delivered'?'#10B981':o.status==='in_transit'?'#8B5CF6':o.status==='assigned'?'#3B82F6':'#F59E0B',paddingHorizontal:8,paddingVertical:4,borderRadius:8}}>
-                    <Text style={{color:'#FFF',fontSize:10,fontWeight:'600'}}>{o.status==='delivered'?'Teslim':o.status==='in_transit'?'Yolda':o.status==='assigned'?'Atandı':'Bekliyor'}</Text>
-                  </View>
+          orders.map(o => (
+            <View key={o.id} style={s.card}>
+              <View style={{flexDirection:'row',justifyContent:'space-between',marginBottom:8}}>
+                <Text style={s.cardTitle}>{o.address?.mahalle}</Text>
+                <View style={{backgroundColor:o.status==='delivered'?'#10B981':o.status==='in_transit'?'#8B5CF6':o.status==='assigned'?'#3B82F6':'#F59E0B',paddingHorizontal:8,paddingVertical:4,borderRadius:8}}>
+                  <Text style={{color:'#FFF',fontSize:10,fontWeight:'600'}}>{o.status==='delivered'?'Teslim':o.status==='in_transit'?'Yolda':o.status==='assigned'?'Atandı':'Bekliyor'}</Text>
                 </View>
-                <Text style={s.cardText}>{o.package_description}</Text>
-                {o.courier_name && <Text style={{color:'#10B981',fontSize:12,marginTop:4}}>Kurye: {o.courier_name}</Text>}
-                <Text style={{color:'#6B7280',fontSize:11,marginTop:8}}>{new Date(o.created_at).toLocaleString('tr-TR')}</Text>
               </View>
-            ))}
-          </>
+              <Text style={s.cardText}>{o.package_description}</Text>
+              {o.courier_name && <Text style={{color:'#10B981',fontSize:12,marginTop:4}}>Kurye: {o.courier_name}</Text>}
+              <Text style={{color:'#6B7280',fontSize:11,marginTop:8}}>{new Date(o.created_at).toLocaleString('tr-TR')}</Text>
+            </View>
+          ))
         )}
       </ScrollView>
     </View>
