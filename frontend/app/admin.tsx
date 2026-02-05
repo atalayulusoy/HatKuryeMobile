@@ -380,11 +380,29 @@ export default function Admin() {
               <TextInput style={s.input} placeholder="Telefon" placeholderTextColor="#6B7280" value={newRestaurant.phone} onChangeText={(v) => setNewRestaurant({...newRestaurant, phone:v})} />
               <TextInput style={s.input} placeholder="Email" placeholderTextColor="#6B7280" value={newRestaurant.email} onChangeText={(v) => setNewRestaurant({...newRestaurant, email:v})} autoCapitalize="none" />
               <TextInput style={s.input} placeholder="Adres" placeholderTextColor="#6B7280" value={newRestaurant.address} onChangeText={(v) => setNewRestaurant({...newRestaurant, address:v})} />
+              
+              <Text style={{fontSize:14,color:'#A1A1AA',marginBottom:8,marginTop:4}}>Restoran Konumu</Text>
+              <TouchableOpacity 
+                style={{backgroundColor:'#18181B',padding:14,borderRadius:8,marginBottom:12,borderWidth:1,borderColor:'#3F3F46',flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}
+                onPress={Platform.OS !== 'web' ? openMapPicker : undefined}
+              >
+                <View style={{flexDirection:'row',alignItems:'center',gap:8}}>
+                  <Ionicons name="location" size={20} color="#10B981" />
+                  <Text style={{color:'#10B981',fontSize:14}}>
+                    {newRestaurant.location.lat.toFixed(4)}, {newRestaurant.location.lng.toFixed(4)}
+                  </Text>
+                </View>
+                {Platform.OS !== 'web' ? (
+                  <Ionicons name="map-outline" size={20} color="#A1A1AA" />
+                ) : (
+                  <Text style={{color:'#6B7280',fontSize:11}}>Mobilde seç</Text>
+                )}
+              </TouchableOpacity>
             </ScrollView>
             <View style={{flexDirection:'row',gap:12,marginTop:16}}>
               <TouchableOpacity 
                 style={{flex:1,padding:14,borderRadius:8,backgroundColor:'#3F3F46',alignItems:'center'}} 
-                onPress={() => { setShowAddRestaurant(false); setNewRestaurant({ name: '', username: '', password: '', phone: '', email: '', address: '' }); }}
+                onPress={() => { setShowAddRestaurant(false); setNewRestaurant({ name: '', username: '', password: '', phone: '', email: '', address: '', location: { lat: 41.0256, lng: 28.6856 } }); }}
               >
                 <Text style={{color:'#FFF',fontWeight:'600'}}>İptal</Text>
               </TouchableOpacity>
@@ -392,6 +410,62 @@ export default function Admin() {
                 <Text style={{color:'#FFF',fontWeight:'600'}}>Kaydet</Text>
               </TouchableOpacity>
             </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Map Picker Modal */}
+      <Modal visible={showMapPicker} animationType="slide">
+        <View style={{flex:1,backgroundColor:'#18181B'}}>
+          <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',padding:16,backgroundColor:'#27272A'}}>
+            <TouchableOpacity onPress={() => setShowMapPicker(false)}>
+              <Text style={{color:'#EF4444',fontSize:16}}>İptal</Text>
+            </TouchableOpacity>
+            <Text style={{color:'#FAFAFA',fontSize:18,fontWeight:'600'}}>Konum Seç</Text>
+            <TouchableOpacity onPress={confirmMapLocation}>
+              <Text style={{color:'#10B981',fontSize:16,fontWeight:'600'}}>Tamam</Text>
+            </TouchableOpacity>
+          </View>
+          
+          {Platform.OS !== 'web' && MapView ? (
+            <MapView
+              style={{flex:1}}
+              initialRegion={{
+                latitude: tempLocation.lat,
+                longitude: tempLocation.lng,
+                latitudeDelta: 0.01,
+                longitudeDelta: 0.01,
+              }}
+              onPress={(e: any) => {
+                const { latitude, longitude } = e.nativeEvent.coordinate;
+                setTempLocation({ lat: latitude, lng: longitude });
+              }}
+            >
+              {Marker && (
+                <Marker
+                  coordinate={{ latitude: tempLocation.lat, longitude: tempLocation.lng }}
+                  draggable
+                  onDragEnd={(e: any) => {
+                    const { latitude, longitude } = e.nativeEvent.coordinate;
+                    setTempLocation({ lat: latitude, lng: longitude });
+                  }}
+                />
+              )}
+            </MapView>
+          ) : (
+            <View style={{flex:1,justifyContent:'center',alignItems:'center'}}>
+              <Ionicons name="map-outline" size={64} color="#6B7280" />
+              <Text style={{color:'#A1A1AA',marginTop:16}}>Harita yalnızca mobil cihazda çalışır</Text>
+            </View>
+          )}
+          
+          <View style={{padding:16,backgroundColor:'#27272A'}}>
+            <Text style={{color:'#A1A1AA',textAlign:'center'}}>
+              Haritaya dokunarak veya işaretçiyi sürükleyerek konum seçin
+            </Text>
+            <Text style={{color:'#10B981',textAlign:'center',marginTop:8,fontSize:16,fontWeight:'600'}}>
+              📍 {tempLocation.lat.toFixed(6)}, {tempLocation.lng.toFixed(6)}
+            </Text>
           </View>
         </View>
       </Modal>
