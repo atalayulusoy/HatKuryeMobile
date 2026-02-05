@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import StreamingResponse
 from datetime import datetime, timezone, timedelta
 from database import get_database
-from auth import get_current_user, require_role
+from auth import get_current_user, require_role, require_role_with_query_token
 from typing import Optional
 from io import BytesIO
 from reportlab.lib.pagesizes import A4
