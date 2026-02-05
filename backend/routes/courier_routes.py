@@ -172,7 +172,7 @@ async def update_courier_location(
     
     return {"message": "Konum güncellendi", "courier_id": courier_id}
 
-@router.get("/locations", response_model=List[CourierLocationResponse])
+@router.get("/locations")
 async def get_courier_locations(
     status: Optional[str] = None,
     db=Depends(get_database),
@@ -187,17 +187,20 @@ async def get_courier_locations(
     if status:
         query["status"] = status
     
-    # Only get couriers with location data
-    query["current_location"] = {"$exists": True}
-    
     couriers = await db.couriers.find(query, {"_id": 0}).to_list(1000)
     
     locations = []
     for courier in couriers:
-        if "current_location" in courier:
-            loc = courier["current_location"]
-            locations.append(CourierLocationResponse(
-                courier_id=courier["id"],
+        loc = courier.get("current_location", {})
+        locations.append({
+            "courier_id": courier["id"],
+            "courier_name": courier.get("name", "Bilinmeyen"),
+            "lat": loc.get("lat", 41.0256),
+            "lng": loc.get("lng", 28.6856),
+            "accuracy": loc.get("accuracy"),
+            "status": courier.get("status", "offline"),
+            "updated_at": loc.get("updated_at")
+        })
                 courier_name=courier["name"],
                 lat=loc["lat"],
                 lng=loc["lng"],
