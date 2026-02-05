@@ -67,11 +67,13 @@ class RestaurantUpdate(BaseModel):
 class RestaurantResponse(BaseModel):
     id: str
     name: str
-    username: str
-    contact_phone: str
-    contact_email: str
+    username: Optional[str] = None
+    phone: Optional[str] = None
+    email: Optional[str] = None
+    contact_phone: Optional[str] = None
+    contact_email: Optional[str] = None
     address: Optional[str] = None
-    location: Optional[dict] = None  # {"lat": float, "lng": float}
+    location: Optional[dict] = None
     total_orders: int = 0
     created_at: str
 
