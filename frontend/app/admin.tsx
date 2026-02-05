@@ -116,15 +116,33 @@ export default function Admin() {
     } catch (e) { Alert.alert('Hata', 'Atanamadı'); }
   };
 
+  const openMapPicker = () => {
+    setTempLocation(newRestaurant.location);
+    setShowMapPicker(true);
+  };
+
+  const confirmMapLocation = () => {
+    setNewRestaurant({...newRestaurant, location: tempLocation});
+    setShowMapPicker(false);
+  };
+
   const addRestaurant = async () => {
     if (!newRestaurant.name || !newRestaurant.username || !newRestaurant.password) {
       return Alert.alert('Hata', 'Zorunlu alanları doldurun');
     }
     try {
-      await api.post('/restaurants', newRestaurant);
+      await api.post('/restaurants', {
+        name: newRestaurant.name,
+        username: newRestaurant.username,
+        password: newRestaurant.password,
+        contact_phone: newRestaurant.phone,
+        contact_email: newRestaurant.email || `${newRestaurant.username}@hatkurye.com`,
+        address: newRestaurant.address,
+        location: newRestaurant.location
+      });
       Alert.alert('Başarılı', 'Restoran eklendi');
       setShowAddRestaurant(false);
-      setNewRestaurant({ name: '', username: '', password: '', phone: '', email: '', address: '' });
+      setNewRestaurant({ name: '', username: '', password: '', phone: '', email: '', address: '', location: { lat: 41.0256, lng: 28.6856 } });
       load();
     } catch (e) { Alert.alert('Hata', 'Eklenemedi'); }
   };
