@@ -44,12 +44,36 @@ def decode_token(token: str) -> dict:
         raise HTTPException(status_code=401, detail="Invalid token")
 
 def get_current_user(credentials: HTTPAuthorizationCredentials = Security(security)) -> dict:
+    if credentials is None:
+        raise HTTPException(status_code=401, detail="Not authenticated")
     token = credentials.credentials
     return decode_token(token)
 
 def require_role(allowed_roles: list):
     def role_checker(credentials: HTTPAuthorizationCredentials = Security(security)) -> dict:
+        if credentials is None:
+            raise HTTPException(status_code=401, detail="Not authenticated")
         user = get_current_user(credentials)
+        if user.get("role") not in allowed_roles:
+            raise HTTPException(status_code=403, detail="Not authorized")
+        return user
+    return role_checker
+
+def require_role_with_query_token(allowed_roles: list):
+    """Role checker that supports both header and query param token (for PDF download)"""
+    def role_checker(
+        credentials: HTTPAuthorizationCredentials = Security(security),
+        token: Optional[str] = Query(None, description="Auth token (for direct downloads)")
+    ) -> dict:
+        # Try bearer token first
+        if credentials and credentials.credentials:
+            user = decode_token(credentials.credentials)
+        elif token:
+            # Fallback to query param token
+            user = decode_token(token)
+        else:
+            raise HTTPException(status_code=401, detail="Not authenticated")
+        
         if user.get("role") not in allowed_roles:
             raise HTTPException(status_code=403, detail="Not authorized")
         return user
