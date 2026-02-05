@@ -40,11 +40,12 @@ export default function AdminDashboard() {
   }
 
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.dark.primary} />}
-    >
+    <SafeAreaView style={styles.container}>
+      <AdminNav active="dashboard" />
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.dark.primary} />}
+      >
       <Text style={styles.title}>Dashboard</Text>
 
       <View style={styles.grid}>
