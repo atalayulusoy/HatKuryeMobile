@@ -1,3 +1,4 @@
+import CourierNav from '../components/CourierNav';
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, RefreshControl, ActivityIndicator, Image } from 'react-native';
 import api from '../services/api';

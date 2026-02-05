@@ -1,3 +1,4 @@
+import RestaurantNav from '../components/RestaurantNav';
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
 import api from '../services/api';
