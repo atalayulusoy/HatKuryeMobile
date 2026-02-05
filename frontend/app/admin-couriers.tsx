@@ -34,6 +34,9 @@ export default function AdminCouriers() {
       loadData();
     } catch (error: any) {
       Alert.alert('Hata', error.response?.data?.detail || 'Oluşturulamadı');
+    }
+  };
+
   const handleDelete = async (id: string) => {
     Alert.alert('Onayla', 'Bu kuryeyi silmek istediğinizden emin misiniz?', [
       { text: 'İptal', style: 'cancel' },
