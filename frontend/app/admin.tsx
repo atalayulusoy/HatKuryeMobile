@@ -12,9 +12,11 @@ export default function Admin() {
   const [orders, setOrders] = useState([]);
   const [couriers, setCouriers] = useState([]);
   const [restaurants, setRestaurants] = useState([]);
+  const [reportData, setReportData] = useState(null);
   const [showAddRestaurant, setShowAddRestaurant] = useState(false);
-  const [newRestaurant, setNewRestaurant] = useState({ name: '', username: '', password: '', phone: '', email: '', address: '', location_lat: 41.0256, location_lng: 28.6856 });
+  const [newRestaurant, setNewRestaurant] = useState({ name: '', username: '', password: '', phone: '', email: '', address: '' });
   const [activeTab, setActiveTab] = useState('orders');
+  const [reportPeriod, setReportPeriod] = useState('daily');
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
@@ -26,12 +28,14 @@ export default function Admin() {
       setOrders(o.data);
       setCouriers(c.data);
       setRestaurants(r.data);
-    } catch (e) { 
-      console.log('Load error:', e); 
-      Alert.alert('Hata', 'Veriler yüklenemedi');
-    } finally {
-      setLoading(false);
-    }
+    } catch (e) { console.log(e); } finally { setLoading(false); }
+  };
+
+  const loadReports = async () => {
+    try {
+      const res = await api.get(`/reports/summary?period=${reportPeriod}`);
+      setReportData(res.data);
+    } catch (e) { Alert.alert('Hata', 'Rapor y\u00fcklenemedi'); }
   };
 
   const calculatePrice = (km) => {
@@ -48,21 +52,18 @@ export default function Admin() {
   const assign = async (oid, cid) => {
     try {
       await api.put(`/orders/${oid}`, { courier_id: cid, status: 'assigned' });
-      Alert.alert('Başarılı', 'Kurye atandı');
+      Alert.alert('Ba\u015far\u0131l\u0131', 'Kurye atand\u0131');
       load();
-    } catch (e) { Alert.alert('Hata', 'Atanamadı'); }
+    } catch (e) { Alert.alert('Hata', 'Atanamad\u0131'); }
   };
 
   const addRestaurant = async () => {
-    if (!newRestaurant.name || !newRestaurant.username || !newRestaurant.password) {
-      Alert.alert('Hata', 'Zorunlu alanları doldurun');
-      return;
-    }
+    if (!newRestaurant.name || !newRestaurant.username || !newRestaurant.password) return Alert.alert('Hata', 'Zorunlu alanlar\u0131 doldurun');
     try {
       await api.post('/restaurants', newRestaurant);
-      Alert.alert('Başarılı', 'Restoran eklendi');
+      Alert.alert('Ba\u015far\u0131l\u0131', 'Restoran eklendi');
       setShowAddRestaurant(false);
-      setNewRestaurant({ name: '', username: '', password: '', phone: '', email: '', address: '', location_lat: 41.0256, location_lng: 28.6856 });
+      setNewRestaurant({ name: '', username: '', password: '', phone: '', email: '', address: '' });
       load();
     } catch (e) { Alert.alert('Hata', 'Eklenemedi'); }
   };
@@ -72,144 +73,35 @@ export default function Admin() {
   const pendingOrders = orders.filter(o => o.status === 'pending');
   const historyOrders = orders.filter(o => o.status === 'delivered');
 
-  if (loading) {
-    return (
-      <View style={[s.c, {justifyContent:'center',alignItems:'center'}]}>
-        <ActivityIndicator size="large" color="#10B981" />
-      </View>
-    );
-  }
+  useEffect(() => { if (activeTab === 'reports') loadReports(); }, [activeTab, reportPeriod]);
+
+  if (loading) return <View style={[s.c, {justifyContent:'center',alignItems:'center'}]}><ActivityIndicator size=\"large\" color=\"#10B981\" /></View>;
 
   return (
     <View style={s.c}>
       <View style={s.h}>
         <Text style={s.title}>Admin Panel</Text>
-        <TouchableOpacity onPress={logout}><Text style={{color:'#10B981'}}>Çıkış</Text></TouchableOpacity>
+        <TouchableOpacity onPress={logout}><Text style={{color:'#10B981'}}>\u00c7\u0131k\u0131\u015f</Text></TouchableOpacity>
       </View>
 
       <View style={s.tabs}>
-        <TouchableOpacity style={[s.tab, activeTab === 'orders' && s.tabActive]} onPress={() => setActiveTab('orders')}>
-          <Text style={[s.tabText, activeTab === 'orders' && s.tabTextActive]}>Siparişler</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={[s.tab, activeTab === 'history' && s.tabActive]} onPress={() => setActiveTab('history')}>
-          <Text style={[s.tabText, activeTab === 'history' && s.tabTextActive]}>Geçmiş</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={[s.tab, activeTab === 'restaurants' && s.tabActive]} onPress={() => setActiveTab('restaurants')}>
-          <Text style={[s.tabText, activeTab === 'restaurants' && s.tabTextActive]}>Restoranlar</Text>
-        </TouchableOpacity>
+        <TouchableOpacity style={[s.tab, activeTab === 'orders' && s.tabActive]} onPress={() => setActiveTab('orders')}><Text style={[s.tabText, activeTab === 'orders' && s.tabTextActive]}>Sipari\u015fler</Text></TouchableOpacity>
+        <TouchableOpacity style={[s.tab, activeTab === 'history' && s.tabActive]} onPress={() => setActiveTab('history')}><Text style={[s.tabText, activeTab === 'history' && s.tabTextActive]}>Ge\u00e7mi\u015f</Text></TouchableOpacity>
+        <TouchableOpacity style={[s.tab, activeTab === 'restaurants' && s.tabActive]} onPress={() => setActiveTab('restaurants')}><Text style={[s.tabText, activeTab === 'restaurants' && s.tabTextActive]}>Restoranlar</Text></TouchableOpacity>
+        <TouchableOpacity style={[s.tab, activeTab === 'reports' && s.tabActive]} onPress={() => setActiveTab('reports')}><Text style={[s.tabText, activeTab === 'reports' && s.tabTextActive]}>Raporlar</Text></TouchableOpacity>
       </View>
 
       <ScrollView contentContainerStyle={s.content}>
-        {activeTab === 'orders' && (
-          <>
-            <Text style={s.sectionTitle}>Bekleyen Siparişler ({pendingOrders.length})</Text>
-            {pendingOrders.length === 0 && <Text style={{color:'#6B7280',textAlign:'center',marginTop:40}}>Bekleyen sipariş yok</Text>}
-            {pendingOrders.map(o => {
-              const km = o.distance_km || 5;
-              const price = calculatePrice(km);
-              return (
-                <View key={o.id} style={s.card}>
-                  <Text style={s.cardTitle}>{o.restaurant_name}</Text>
-                  <Text style={s.cardText}>{o.address?.mahalle}</Text>
-                  <Text style={s.cardText}>{o.package_description}</Text>
-                  <View style={s.priceBox}>
-                    <Text style={{color:'#A1A1AA'}}>Mesafe: {km.toFixed(1)} km</Text>
-                    <Text style={{color:'#10B981',fontSize:18,fontWeight:'700'}}>{price} TL</Text>
-                  </View>
-                  {couriers.filter(c => c.status === 'available').length > 0 ? (
-                    couriers.filter(c => c.status === 'available').map(c => (
-                      <TouchableOpacity key={c.id} style={s.courierBtn} onPress={() => assign(o.id, c.id)}>
-                        <Ionicons name="bicycle" size={16} color="#FFF" />
-                        <Text style={{color:'#FFF',fontSize:14,marginLeft:8}}>{c.name} - Ata</Text>
-                      </TouchableOpacity>
-                    ))
-                  ) : (
-                    <Text style={{color:'#F59E0B',fontSize:12,marginTop:8}}>Müsait kurye yok</Text>
-                  )}
-                  {o.courier_name && <Text style={{color:'#10B981',marginTop:8,fontSize:13}}>✓ Kurye: {o.courier_name}</Text>}
-                </View>
-              );
-            })}
-          </>
-        )}
+        {activeTab === 'orders' && (<><Text style={s.sectionTitle}>Bekleyen Sipari\u015fler ({pendingOrders.length})</Text>{pendingOrders.length === 0 && <Text style={{color:'#6B7280',textAlign:'center',marginTop:40}}>Bekleyen sipari\u015f yok</Text>}{pendingOrders.map(o => { const km = o.distance_km || 5; const price = calculatePrice(km); return (<View key={o.id} style={s.card}><Text style={s.cardTitle}>{o.restaurant_name}</Text><Text style={s.cardText}>{o.address?.mahalle}</Text><Text style={s.cardText}>{o.package_description}</Text><View style={s.priceBox}><Text style={{color:'#A1A1AA'}}>Mesafe: {km.toFixed(1)} km</Text><Text style={{color:'#10B981',fontSize:18,fontWeight:'700'}}>{price} TL</Text></View>{couriers.filter(c => c.status === 'available').map(c => (<TouchableOpacity key={c.id} style={s.courierBtn} onPress={() => assign(o.id, c.id)}><Ionicons name=\"bicycle\" size={16} color=\"#FFF\" /><Text style={{color:'#FFF',fontSize:14,marginLeft:8}}>{c.name} - Ata</Text></TouchableOpacity>))}{o.courier_name && <Text style={{color:'#10B981',marginTop:8,fontSize:13}}>\u2713 Kurye: {o.courier_name}</Text>}</View>); })}</>)}
 
-        {activeTab === 'history' && (
-          <>
-            <Text style={s.sectionTitle}>Geçmiş Siparişler ({historyOrders.length})</Text>
-            {historyOrders.map(o => {
-              const km = o.distance_km || 5;
-              const price = calculatePrice(km);
-              return (
-                <View key={o.id} style={s.card}>
-                  <View style={{flexDirection:'row',justifyContent:'space-between',marginBottom:8}}>
-                    <Text style={s.cardTitle}>{o.restaurant_name}</Text>
-                    <View style={{backgroundColor:'#10B981',paddingHorizontal:8,paddingVertical:4,borderRadius:8}}>
-                      <Text style={{color:'#FFF',fontSize:10,fontWeight:'600'}}>Teslim</Text>
-                    </View>
-                  </View>
-                  <Text style={s.cardText}>Kurye: {o.courier_name}</Text>
-                  <Text style={s.cardText}>{o.address?.mahalle}</Text>
-                  <View style={s.priceBox}>
-                    <Text style={{color:'#A1A1AA'}}>{km.toFixed(1)} km</Text>
-                    <Text style={{color:'#10B981',fontSize:18,fontWeight:'700'}}>{price} TL</Text>
-                  </View>
-                  <Text style={{color:'#6B7280',fontSize:11,marginTop:8}}>{new Date(o.delivered_at || o.created_at).toLocaleString('tr-TR')}</Text>
-                </View>
-              );
-            })}
-          </>
-        )}
+        {activeTab === 'history' && (<><Text style={s.sectionTitle}>Ge\u00e7mi\u015f Sipari\u015fler ({historyOrders.length})</Text>{historyOrders.map(o => { const km = o.distance_km || 5; const price = calculatePrice(km); return (<View key={o.id} style={s.card}><View style={{flexDirection:'row',justifyContent:'space-between',marginBottom:8}}><Text style={s.cardTitle}>{o.restaurant_name}</Text><View style={{backgroundColor:'#10B981',paddingHorizontal:8,paddingVertical:4,borderRadius:8}}><Text style={{color:'#FFF',fontSize:10,fontWeight:'600'}}>Teslim</Text></View></View><Text style={s.cardText}>Kurye: {o.courier_name}</Text><Text style={s.cardText}>{o.address?.mahalle}</Text><View style={s.priceBox}><Text style={{color:'#A1A1AA'}}>{km.toFixed(1)} km</Text><Text style={{color:'#10B981',fontSize:18,fontWeight:'700'}}>{price} TL</Text></View><Text style={{color:'#6B7280',fontSize:11,marginTop:8}}>{new Date(o.delivered_at || o.created_at).toLocaleString('tr-TR')}</Text></View>); })}</>)}
 
-        {activeTab === 'restaurants' && (
-          <>
-            <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:16}}>
-              <Text style={s.sectionTitle}>Restoranlar ({restaurants.length})</Text>
-              <TouchableOpacity style={{backgroundColor:'#10B981',paddingHorizontal:16,paddingVertical:8,borderRadius:8}} onPress={() => setShowAddRestaurant(true)}>
-                <Text style={{color:'#FFF',fontWeight:'600'}}>+ Ekle</Text>
-              </TouchableOpacity>
-            </View>
-            {restaurants.map(r => (
-              <View key={r.id} style={s.card}>
-                <Text style={s.cardTitle}>{r.name}</Text>
-                <Text style={s.cardText}>{r.phone}</Text>
-                {r.email && <Text style={s.cardText}>{r.email}</Text>}
-                {r.address && <Text style={s.cardText}>{r.address}</Text>}
-              </View>
-            ))}
-          </>
-        )}
+        {activeTab === 'restaurants' && (<><View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:16}}><Text style={s.sectionTitle}>Restoranlar ({restaurants.length})</Text><TouchableOpacity style={{backgroundColor:'#10B981',paddingHorizontal:16,paddingVertical:8,borderRadius:8}} onPress={() => setShowAddRestaurant(true)}><Text style={{color:'#FFF',fontWeight:'600'}}>+ Ekle</Text></TouchableOpacity></View>{restaurants.map(r => (<View key={r.id} style={s.card}><Text style={s.cardTitle}>{r.name}</Text><Text style={s.cardText}>{r.phone}</Text>{r.email && <Text style={s.cardText}>{r.email}</Text>}{r.address && <Text style={s.cardText}>{r.address}</Text>}</View>))}</>)}
+
+        {activeTab === 'reports' && (<><View style={s.reportHeader}><Text style={s.sectionTitle}>Raporlar</Text><View style={{flexDirection:'row',gap:8}}><TouchableOpacity style={[s.periodBtn,reportPeriod==='daily'&&{backgroundColor:'#10B981'}]} onPress={()=>{setReportPeriod('daily');loadReports();}}><Text style={{color:'#FFF',fontSize:12}}>G\u00fcnl\u00fck</Text></TouchableOpacity><TouchableOpacity style={[s.periodBtn,reportPeriod==='weekly'&&{backgroundColor:'#10B981'}]} onPress={()=>{setReportPeriod('weekly');loadReports();}}><Text style={{color:'#FFF',fontSize:12}}>Haftal\u0131k</Text></TouchableOpacity><TouchableOpacity style={[s.periodBtn,reportPeriod==='monthly'&&{backgroundColor:'#10B981'}]} onPress={()=>{setReportPeriod('monthly');loadReports();}}><Text style={{color:'#FFF',fontSize:12}}>Ayl\u0131k</Text></TouchableOpacity></View></View>{reportData?(<><View style={s.card}><Text style={{fontSize:18,fontWeight:'700',color:'#10B981',marginBottom:16}}>GENEL \u00d6ZET</Text><View style={s.statRow}><Text style={s.statLabel}>Toplam Sipari\u015f:</Text><Text style={s.statValue}>{reportData.total_orders}</Text></View><View style={s.statRow}><Text style={s.statLabel}>Toplam Mesafe:</Text><Text style={s.statValue}>{reportData.total_distance} km</Text></View><View style={s.statRow}><Text style={s.statLabel}>Toplam Gelir:</Text><Text style={{fontSize:20,fontWeight:'700',color:'#10B981'}}>{reportData.total_revenue} TL</Text></View></View><Text style={s.sectionTitle}>Restoran Baz\u0131nda</Text>{reportData.restaurants.map((r,i)=>(<View key={i} style={s.card}><Text style={s.cardTitle}>{r.name}</Text><View style={s.statRow}><Text style={s.statLabel}>Sipari\u015f:</Text><Text style={s.statValue}>{r.order_count}</Text></View><View style={s.statRow}><Text style={s.statLabel}>Toplam KM:</Text><Text style={s.statValue}>{r.total_km.toFixed(1)} km</Text></View><View style={s.statRow}><Text style={s.statLabel}>Al\u0131nacak \u00dccret:</Text><Text style={{fontSize:18,fontWeight:'700',color:'#10B981'}}>{r.total_price} TL</Text></View></View>))}<Text style={s.sectionTitle}>Kurye Baz\u0131nda</Text>{reportData.couriers.map((c,i)=>(<View key={i} style={s.card}><Text style={s.cardTitle}>{c.name}</Text><View style={s.statRow}><Text style={s.statLabel}>Teslimat:</Text><Text style={s.statValue}>{c.order_count}</Text></View><View style={s.statRow}><Text style={s.statLabel}>Toplam KM:</Text><Text style={s.statValue}>{c.total_km.toFixed(1)} km</Text></View></View>))}<TouchableOpacity style={{backgroundColor:'#EF4444',padding:16,borderRadius:12,alignItems:'center',marginTop:16}}><Ionicons name=\"document-text\" size={20} color=\"#FFF\" /><Text style={{color:'#FFF',fontWeight:'600',fontSize:16,marginLeft:8}}>PDF \u0130ND\u0130R (Yak\u0131nda)</Text></TouchableOpacity></>):(<View style={{alignItems:'center',paddingVertical:40}}><ActivityIndicator size=\"large\" color=\"#10B981\" /><Text style={{color:'#A1A1AA',marginTop:16}}>Rapor y\u00fckleniyor...</Text></View>)}</>)}
       </ScrollView>
 
-      <Modal visible={showAddRestaurant} animationType="slide" transparent>
-        <View style={{flex:1,backgroundColor:'rgba(0,0,0,0.8)',justifyContent:'center',padding:20}}>
-          <View style={{backgroundColor:'#27272A',borderRadius:12,padding:20,maxHeight:'90%'}}>
-            <Text style={{fontSize:18,fontWeight:'600',color:'#FAFAFA',marginBottom:16}}>Yeni Restoran</Text>
-            <ScrollView>
-              <TextInput style={s.input} placeholder="Restoran Adı *" placeholderTextColor="#6B7280" value={newRestaurant.name} onChangeText={(v) => setNewRestaurant({...newRestaurant, name:v})} />
-              <TextInput style={s.input} placeholder="Kullanıcı Adı *" placeholderTextColor="#6B7280" value={newRestaurant.username} onChangeText={(v) => setNewRestaurant({...newRestaurant, username:v})} autoCapitalize="none" />
-              <TextInput style={s.input} placeholder="Şifre *" placeholderTextColor="#6B7280" value={newRestaurant.password} onChangeText={(v) => setNewRestaurant({...newRestaurant, password:v})} secureTextEntry />
-              <TextInput style={s.input} placeholder="Telefon" placeholderTextColor="#6B7280" value={newRestaurant.phone} onChangeText={(v) => setNewRestaurant({...newRestaurant, phone:v})} />
-              <TextInput style={s.input} placeholder="Email" placeholderTextColor="#6B7280" value={newRestaurant.email} onChangeText={(v) => setNewRestaurant({...newRestaurant, email:v})} autoCapitalize="none" />
-              <TextInput style={s.input} placeholder="Adres" placeholderTextColor="#6B7280" value={newRestaurant.address} onChangeText={(v) => setNewRestaurant({...newRestaurant, address:v})} />
-              
-              <Text style={{fontSize:14,color:'#A1A1AA',marginTop:12,marginBottom:8}}>Restoran Konumu</Text>
-              <View style={{backgroundColor:'#18181B',padding:12,borderRadius:8,marginBottom:12}}>
-                <Text style={{color:'#10B981',fontSize:13}}>📍 Enlem: {newRestaurant.location_lat}</Text>
-                <Text style={{color:'#10B981',fontSize:13,marginTop:4}}>📍 Boylam: {newRestaurant.location_lng}</Text>
-                <Text style={{color:'#6B7280',fontSize:11,marginTop:8}}>Web'de harita çalışmaz, mobilde haritadan seçebilirsiniz</Text>
-              </View>
-            </ScrollView>
-            <View style={{flexDirection:'row',gap:12,marginTop:16}}>
-              <TouchableOpacity style={{flex:1,padding:14,borderRadius:8,backgroundColor:'#3F3F46',alignItems:'center'}} onPress={() => { setShowAddRestaurant(false); setNewRestaurant({ name: '', username: '', password: '', phone: '', email: '', address: '', location_lat: 41.0256, location_lng: 28.6856 }); }}>
-                <Text style={{color:'#FFF',fontWeight:'600'}}>İptal</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={{flex:1,padding:14,borderRadius:8,backgroundColor:'#10B981',alignItems:'center'}} onPress={addRestaurant}>
-                <Text style={{color:'#FFF',fontWeight:'600'}}>Kaydet</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
+      <Modal visible={showAddRestaurant} animationType=\"slide\" transparent><View style={{flex:1,backgroundColor:'rgba(0,0,0,0.8)',justifyContent:'center',padding:20}}><View style={{backgroundColor:'#27272A',borderRadius:12,padding:20,maxHeight:'90%'}}><Text style={{fontSize:18,fontWeight:'600',color:'#FAFAFA',marginBottom:16}}>Yeni Restoran</Text><ScrollView><TextInput style={s.input} placeholder=\"Restoran Ad\u0131 *\" placeholderTextColor=\"#6B7280\" value={newRestaurant.name} onChangeText={(v) => setNewRestaurant({...newRestaurant, name:v})} /><TextInput style={s.input} placeholder=\"Kullan\u0131c\u0131 Ad\u0131 *\" placeholderTextColor=\"#6B7280\" value={newRestaurant.username} onChangeText={(v) => setNewRestaurant({...newRestaurant, username:v})} autoCapitalize=\"none\" /><TextInput style={s.input} placeholder=\"\u015eifre *\" placeholderTextColor=\"#6B7280\" value={newRestaurant.password} onChangeText={(v) => setNewRestaurant({...newRestaurant, password:v})} secureTextEntry /><TextInput style={s.input} placeholder=\"Telefon\" placeholderTextColor=\"#6B7280\" value={newRestaurant.phone} onChangeText={(v) => setNewRestaurant({...newRestaurant, phone:v})} /><TextInput style={s.input} placeholder=\"Email\" placeholderTextColor=\"#6B7280\" value={newRestaurant.email} onChangeText={(v) => setNewRestaurant({...newRestaurant, email:v})} autoCapitalize=\"none\" /><TextInput style={s.input} placeholder=\"Adres\" placeholderTextColor=\"#6B7280\" value={newRestaurant.address} onChangeText={(v) => setNewRestaurant({...newRestaurant, address:v})} /></ScrollView><View style={{flexDirection:'row',gap:12,marginTop:16}}><TouchableOpacity style={{flex:1,padding:14,borderRadius:8,backgroundColor:'#3F3F46',alignItems:'center'}} onPress={() => { setShowAddRestaurant(false); setNewRestaurant({ name: '', username: '', password: '', phone: '', email: '', address: '' }); }}><Text style={{color:'#FFF',fontWeight:'600'}}>\u0130ptal</Text></TouchableOpacity><TouchableOpacity style={{flex:1,padding:14,borderRadius:8,backgroundColor:'#10B981',alignItems:'center'}} onPress={addRestaurant}><Text style={{color:'#FFF',fontWeight:'600'}}>Kaydet</Text></TouchableOpacity></View></View></View></Modal>
     </View>
   );
 }
@@ -221,7 +113,7 @@ const s = StyleSheet.create({
   tabs: { flexDirection: 'row', backgroundColor: '#27272A', borderBottomWidth: 1, borderBottomColor: '#3F3F46' },
   tab: { flex: 1, padding: 12, alignItems: 'center' },
   tabActive: { borderBottomWidth: 2, borderBottomColor: '#10B981' },
-  tabText: { fontSize: 14, color: '#A1A1AA' },
+  tabText: { fontSize: 12, color: '#A1A1AA' },
   tabTextActive: { color: '#10B981', fontWeight: '600' },
   content: { padding: 16 },
   sectionTitle: { fontSize: 18, fontWeight: '600', color: '#FAFAFA', marginBottom: 16 },
@@ -231,4 +123,9 @@ const s = StyleSheet.create({
   priceBox: { flexDirection: 'row', justifyContent: 'space-between', padding: 12, backgroundColor: '#18181B', borderRadius: 8, marginTop: 8 },
   courierBtn: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#10B981', padding: 10, borderRadius: 8, marginTop: 6 },
   input: { backgroundColor: '#18181B', borderRadius: 8, padding: 12, color: '#FAFAFA', marginBottom: 12, borderWidth: 1, borderColor: '#3F3F46' },
+  reportHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
+  periodBtn: { backgroundColor: '#3F3F46', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 6 },
+  statRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
+  statLabel: { fontSize: 14, color: '#A1A1AA' },
+  statValue: { fontSize: 16, fontWeight: '600', color: '#FAFAFA' },
 });
