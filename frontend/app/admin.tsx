@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, ScrollView, StyleSheet, TouchableOpacity, Alert, TextInput, Modal, ActivityIndicator, Platform } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, TouchableOpacity, Alert, TextInput, Modal, ActivityIndicator, Platform, Dimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
 import { Ionicons } from '@expo/vector-icons';
 import * as FileSystem from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
+import * as Location from 'expo-location';
 
 const api = axios.create({ baseURL: process.env.EXPO_PUBLIC_BACKEND_URL + '/api' });
 api.interceptors.request.use(async (config) => { 
@@ -14,16 +15,31 @@ api.interceptors.request.use(async (config) => {
   return config; 
 });
 
+// Dynamic import for MapView (only on mobile)
+let MapView: any = null;
+let Marker: any = null;
+if (Platform.OS !== 'web') {
+  try {
+    const Maps = require('react-native-maps');
+    MapView = Maps.default;
+    Marker = Maps.Marker;
+  } catch (e) {
+    console.log('Maps not available');
+  }
+}
+
 export default function Admin() {
   const [orders, setOrders] = useState([]);
   const [couriers, setCouriers] = useState([]);
   const [restaurants, setRestaurants] = useState([]);
   const [reportData, setReportData] = useState(null);
   const [showAddRestaurant, setShowAddRestaurant] = useState(false);
-  const [newRestaurant, setNewRestaurant] = useState({ name: '', username: '', password: '', phone: '', email: '', address: '' });
+  const [newRestaurant, setNewRestaurant] = useState({ name: '', username: '', password: '', phone: '', email: '', address: '', location: { lat: 41.0256, lng: 28.6856 } });
   const [activeTab, setActiveTab] = useState('orders');
   const [reportPeriod, setReportPeriod] = useState('daily');
   const [loading, setLoading] = useState(true);
+  const [showMapPicker, setShowMapPicker] = useState(false);
+  const [tempLocation, setTempLocation] = useState({ lat: 41.0256, lng: 28.6856 });
   const router = useRouter();
 
   useEffect(() => { load(); }, []);
