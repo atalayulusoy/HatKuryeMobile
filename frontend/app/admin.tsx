@@ -37,7 +37,46 @@ export default function Admin() {
     try {
       const res = await api.get(`/reports/summary?period=${reportPeriod}`);
       setReportData(res.data);
-    } catch (e) { Alert.alert('Hata', 'Rapor y\u00fcklenemedi'); }
+    } catch (e) { Alert.alert('Hata', 'Rapor yüklenemedi'); }
+  };
+
+  const downloadPDF = async () => {
+    try {
+      const token = await AsyncStorage.getItem('token');
+      const baseUrl = process.env.EXPO_PUBLIC_BACKEND_URL + '/api';
+      const pdfUrl = `${baseUrl}/reports/pdf?period=${reportPeriod}`;
+      
+      if (Platform.OS === 'web') {
+        // Web için direkt URL aç
+        window.open(pdfUrl + `&token=${token}`, '_blank');
+        return;
+      }
+      
+      // Mobile için dosya indir
+      Alert.alert('PDF İndiriliyor', 'Lütfen bekleyin...');
+      const filename = `hatkurye_rapor_${reportPeriod}_${Date.now()}.pdf`;
+      const fileUri = FileSystem.documentDirectory + filename;
+      
+      const downloadResult = await FileSystem.downloadAsync(
+        pdfUrl,
+        fileUri,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      
+      if (downloadResult.status === 200) {
+        const canShare = await Sharing.isAvailableAsync();
+        if (canShare) {
+          await Sharing.shareAsync(downloadResult.uri);
+        } else {
+          Alert.alert('Başarılı', `PDF indirildi: ${filename}`);
+        }
+      } else {
+        Alert.alert('Hata', 'PDF indirilemedi');
+      }
+    } catch (e) {
+      console.log('PDF download error:', e);
+      Alert.alert('Hata', 'PDF indirme hatası');
+    }
   };
 
   const calculatePrice = (km) => {
