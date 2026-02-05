@@ -1,21 +1,34 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator, Alert } from 'react-native';
-import { useAuth } from '../contexts/AuthContext';
 import { useRouter } from 'expo-router';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import api from '../services/api';
 import Colors from '../constants/Colors';
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const { login, user } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
-    if (user) {
-      router.replace('/tabs');
+    checkAuth();
+  }, []);
+
+  const checkAuth = async () => {
+    const token = await AsyncStorage.getItem('token');
+    const userData = await AsyncStorage.getItem('user');
+    if (token && userData) {
+      const user = JSON.parse(userData);
+      navigateByRole(user.role);
     }
-  }, [user]);
+  };
+
+  const navigateByRole = (role: string) => {
+    if (role === 'admin') router.replace('/admin-dashboard');
+    else if (role === 'restaurant') router.replace('/restaurant-order');
+    else if (role === 'courier') router.replace('/courier-active');
+  };
 
   const handleLogin = async () => {
     if (!email || !password) {
@@ -25,9 +38,15 @@ export default function LoginScreen() {
 
     setLoading(true);
     try {
-      await login(email, password);
+      const response = await api.post('/auth/login', { email, password });
+      const { access_token, user } = response.data;
+      
+      await AsyncStorage.setItem('token', access_token);
+      await AsyncStorage.setItem('user', JSON.stringify(user));
+      
+      navigateByRole(user.role);
     } catch (error: any) {
-      Alert.alert('Giriş Hatası', error.message);
+      Alert.alert('Giriş Hatası', error.response?.data?.detail || 'Giriş başarısız');
     } finally {
       setLoading(false);
     }
