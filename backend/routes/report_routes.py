@@ -258,3 +258,237 @@ async def download_report_pdf(
         media_type="application/pdf",
         headers={"Content-Disposition": f"attachment; filename={filename}"}
     )
+
+
+# ========== DETAILED REPORT ENDPOINTS ==========
+
+@router.get("/restaurant/{restaurant_id}")
+async def get_restaurant_report(
+    restaurant_id: str,
+    period: str = "daily",
+    db=Depends(get_database),
+    current_user: dict = Depends(require_role(["admin"]))
+):
+    """Get detailed report for a specific restaurant"""
+    
+    now = datetime.now(timezone.utc)
+    if period == "daily":
+        start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    elif period == "weekly":
+        start = now - timedelta(days=7)
+    elif period == "monthly":
+        start = now - timedelta(days=30)
+    else:
+        start = now - timedelta(days=7)
+    
+    # Get restaurant info
+    restaurant = await db.restaurants.find_one({"id": restaurant_id}, {"_id": 0})
+    if not restaurant:
+        return {"error": "Restoran bulunamadı"}
+    
+    # Get delivered orders for this restaurant
+    orders = await db.orders.find({
+        "restaurant_id": restaurant_id,
+        "status": "delivered",
+        "delivered_at": {"$gte": start.isoformat(), "$lte": now.isoformat()}
+    }, {"_id": 0}).to_list(10000)
+    
+    # Calculate stats by distance ranges
+    distance_ranges = {
+        "0-5km": {"count": 0, "price_per_order": 120, "total": 0},
+        "5-8km": {"count": 0, "price_per_order": 150, "total": 0},
+        "8-10km": {"count": 0, "price_per_order": 200, "total": 0},
+        "10-15km": {"count": 0, "price_per_order": 300, "total": 0},
+        "15-18km": {"count": 0, "price_per_order": 400, "total": 0},
+        "18-20km": {"count": 0, "price_per_order": 500, "total": 0},
+        "20+km": {"count": 0, "price_per_order": 600, "total": 0},
+    }
+    
+    total_orders = 0
+    total_distance = 0
+    total_earnings = 0
+    order_details = []
+    
+    for order in orders:
+        km = order.get('distance_km') or 0
+        price = calculate_price(km)
+        
+        # Categorize by distance
+        if km < 5:
+            distance_ranges["0-5km"]["count"] += 1
+            distance_ranges["0-5km"]["total"] += price
+        elif km < 8:
+            distance_ranges["5-8km"]["count"] += 1
+            distance_ranges["5-8km"]["total"] += price
+        elif km < 10:
+            distance_ranges["8-10km"]["count"] += 1
+            distance_ranges["8-10km"]["total"] += price
+        elif km < 15:
+            distance_ranges["10-15km"]["count"] += 1
+            distance_ranges["10-15km"]["total"] += price
+        elif km < 18:
+            distance_ranges["15-18km"]["count"] += 1
+            distance_ranges["15-18km"]["total"] += price
+        elif km < 20:
+            distance_ranges["18-20km"]["count"] += 1
+            distance_ranges["18-20km"]["total"] += price
+        else:
+            distance_ranges["20+km"]["count"] += 1
+            distance_ranges["20+km"]["total"] += price
+        
+        total_orders += 1
+        total_distance += km
+        total_earnings += price
+        
+        order_details.append({
+            "id": order.get("id"),
+            "address": order.get("address", {}).get("mahalle", ""),
+            "distance_km": round(km, 1),
+            "price": price,
+            "courier_name": order.get("courier_name", ""),
+            "delivered_at": order.get("delivered_at", "")
+        })
+    
+    return {
+        "restaurant_id": restaurant_id,
+        "restaurant_name": restaurant.get("name", ""),
+        "period": period,
+        "start_date": start.isoformat(),
+        "end_date": now.isoformat(),
+        "summary": {
+            "total_orders": total_orders,
+            "total_distance": round(total_distance, 1),
+            "total_earnings": total_earnings
+        },
+        "distance_breakdown": distance_ranges,
+        "orders": order_details
+    }
+
+
+@router.get("/courier/{courier_id}")
+async def get_courier_report(
+    courier_id: str,
+    period: str = "daily",
+    db=Depends(get_database),
+    current_user: dict = Depends(require_role(["admin"]))
+):
+    """Get detailed report for a specific courier"""
+    
+    now = datetime.now(timezone.utc)
+    if period == "daily":
+        start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    elif period == "weekly":
+        start = now - timedelta(days=7)
+    elif period == "monthly":
+        start = now - timedelta(days=30)
+    else:
+        start = now - timedelta(days=7)
+    
+    # Get courier info
+    courier = await db.couriers.find_one({"id": courier_id}, {"_id": 0})
+    if not courier:
+        return {"error": "Kurye bulunamadı"}
+    
+    # Get delivered orders for this courier
+    orders = await db.orders.find({
+        "courier_id": courier_id,
+        "status": "delivered",
+        "delivered_at": {"$gte": start.isoformat(), "$lte": now.isoformat()}
+    }, {"_id": 0}).to_list(10000)
+    
+    # Calculate stats by distance ranges
+    distance_ranges = {
+        "0-5km": {"count": 0, "total_km": 0},
+        "5-8km": {"count": 0, "total_km": 0},
+        "8-10km": {"count": 0, "total_km": 0},
+        "10-15km": {"count": 0, "total_km": 0},
+        "15-18km": {"count": 0, "total_km": 0},
+        "18-20km": {"count": 0, "total_km": 0},
+        "20+km": {"count": 0, "total_km": 0},
+    }
+    
+    total_orders = 0
+    total_distance = 0
+    restaurant_stats = {}
+    order_details = []
+    
+    for order in orders:
+        km = order.get('distance_km') or 0
+        
+        # Categorize by distance
+        if km < 5:
+            distance_ranges["0-5km"]["count"] += 1
+            distance_ranges["0-5km"]["total_km"] += km
+        elif km < 8:
+            distance_ranges["5-8km"]["count"] += 1
+            distance_ranges["5-8km"]["total_km"] += km
+        elif km < 10:
+            distance_ranges["8-10km"]["count"] += 1
+            distance_ranges["8-10km"]["total_km"] += km
+        elif km < 15:
+            distance_ranges["10-15km"]["count"] += 1
+            distance_ranges["10-15km"]["total_km"] += km
+        elif km < 18:
+            distance_ranges["15-18km"]["count"] += 1
+            distance_ranges["15-18km"]["total_km"] += km
+        elif km < 20:
+            distance_ranges["18-20km"]["count"] += 1
+            distance_ranges["18-20km"]["total_km"] += km
+        else:
+            distance_ranges["20+km"]["count"] += 1
+            distance_ranges["20+km"]["total_km"] += km
+        
+        total_orders += 1
+        total_distance += km
+        
+        # Track by restaurant
+        rest_id = order.get("restaurant_id", "unknown")
+        rest_name = order.get("restaurant_name", "Bilinmeyen")
+        if rest_id not in restaurant_stats:
+            restaurant_stats[rest_id] = {"name": rest_name, "count": 0, "total_km": 0}
+        restaurant_stats[rest_id]["count"] += 1
+        restaurant_stats[rest_id]["total_km"] += km
+        
+        order_details.append({
+            "id": order.get("id"),
+            "restaurant_name": rest_name,
+            "address": order.get("address", {}).get("mahalle", ""),
+            "distance_km": round(km, 1),
+            "delivered_at": order.get("delivered_at", "")
+        })
+    
+    return {
+        "courier_id": courier_id,
+        "courier_name": courier.get("name", ""),
+        "period": period,
+        "start_date": start.isoformat(),
+        "end_date": now.isoformat(),
+        "summary": {
+            "total_orders": total_orders,
+            "total_distance": round(total_distance, 1),
+            "avg_distance": round(total_distance / total_orders, 1) if total_orders > 0 else 0
+        },
+        "distance_breakdown": distance_ranges,
+        "restaurant_breakdown": list(restaurant_stats.values()),
+        "orders": order_details
+    }
+
+
+@router.get("/restaurants-list")
+async def get_restaurants_for_report(
+    db=Depends(get_database),
+    current_user: dict = Depends(require_role(["admin"]))
+):
+    """Get list of restaurants for report filter dropdown"""
+    restaurants = await db.restaurants.find({}, {"_id": 0, "id": 1, "name": 1}).to_list(1000)
+    return restaurants
+
+
+@router.get("/couriers-list")
+async def get_couriers_for_report(
+    db=Depends(get_database),
+    current_user: dict = Depends(require_role(["admin"]))
+):
+    """Get list of couriers for report filter dropdown"""
+    couriers = await db.couriers.find({}, {"_id": 0, "id": 1, "name": 1}).to_list(1000)
+    return couriers
