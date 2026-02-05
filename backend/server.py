@@ -31,6 +31,7 @@ app.include_router(courier_routes.router, prefix="/api")
 app.include_router(order_routes.router, prefix="/api")
 app.include_router(stats_routes.router, prefix="/api")
 app.include_router(notification_routes.router, prefix="/api")
+app.include_router(report_routes.router, prefix="/api")
 
 # Health check
 @app.get("/api/health")
