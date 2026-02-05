@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, ScrollView, StyleSheet, TouchableOpacity, Alert, TextInput, Modal } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, TouchableOpacity, Alert, TextInput, Modal, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
@@ -13,8 +13,9 @@ export default function Admin() {
   const [couriers, setCouriers] = useState([]);
   const [restaurants, setRestaurants] = useState([]);
   const [showAddRestaurant, setShowAddRestaurant] = useState(false);
-  const [newRestaurant, setNewRestaurant] = useState({ name: '', username: '', password: '', phone: '', email: '', address: '' });
-  const [activeTab, setActiveTab] = useState('orders'); // orders, history, restaurants
+  const [newRestaurant, setNewRestaurant] = useState({ name: '', username: '', password: '', phone: '', email: '', address: '', location_lat: 41.0256, location_lng: 28.6856 });
+  const [activeTab, setActiveTab] = useState('orders');
+  const [loading, setLoading] = useState(true);
   const router = useRouter();
 
   useEffect(() => { load(); }, []);
@@ -25,7 +26,12 @@ export default function Admin() {
       setOrders(o.data);
       setCouriers(c.data);
       setRestaurants(r.data);
-    } catch (e) { console.log(e); }
+    } catch (e) { 
+      console.log('Load error:', e); 
+      Alert.alert('Hata', 'Veriler yüklenemedi');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const calculatePrice = (km) => {
@@ -56,7 +62,7 @@ export default function Admin() {
       await api.post('/restaurants', newRestaurant);
       Alert.alert('Başarılı', 'Restoran eklendi');
       setShowAddRestaurant(false);
-      setNewRestaurant({ name: '', username: '', password: '', phone: '', email: '', address: '' });
+      setNewRestaurant({ name: '', username: '', password: '', phone: '', email: '', address: '', location_lat: 41.0256, location_lng: 28.6856 });
       load();
     } catch (e) { Alert.alert('Hata', 'Eklenemedi'); }
   };
@@ -65,6 +71,14 @@ export default function Admin() {
 
   const pendingOrders = orders.filter(o => o.status === 'pending');
   const historyOrders = orders.filter(o => o.status === 'delivered');
+
+  if (loading) {
+    return (
+      <View style={[s.c, {justifyContent:'center',alignItems:'center'}]}>
+        <ActivityIndicator size="large" color="#10B981" />
+      </View>
+    );
+  }
 
   return (
     <View style={s.c}>
@@ -89,6 +103,7 @@ export default function Admin() {
         {activeTab === 'orders' && (
           <>
             <Text style={s.sectionTitle}>Bekleyen Siparişler ({pendingOrders.length})</Text>
+            {pendingOrders.length === 0 && <Text style={{color:'#6B7280',textAlign:'center',marginTop:40}}>Bekleyen sipariş yok</Text>}
             {pendingOrders.map(o => {
               const km = o.distance_km || 5;
               const price = calculatePrice(km);
@@ -101,12 +116,16 @@ export default function Admin() {
                     <Text style={{color:'#A1A1AA'}}>Mesafe: {km.toFixed(1)} km</Text>
                     <Text style={{color:'#10B981',fontSize:18,fontWeight:'700'}}>{price} TL</Text>
                   </View>
-                  {couriers.filter(c => c.status === 'available').map(c => (
-                    <TouchableOpacity key={c.id} style={s.courierBtn} onPress={() => assign(o.id, c.id)}>
-                      <Ionicons name="bicycle" size={16} color="#FFF" />
-                      <Text style={{color:'#FFF',fontSize:14,marginLeft:8}}>{c.name} - Ata</Text>
-                    </TouchableOpacity>
-                  ))}
+                  {couriers.filter(c => c.status === 'available').length > 0 ? (
+                    couriers.filter(c => c.status === 'available').map(c => (
+                      <TouchableOpacity key={c.id} style={s.courierBtn} onPress={() => assign(o.id, c.id)}>
+                        <Ionicons name="bicycle" size={16} color="#FFF" />
+                        <Text style={{color:'#FFF',fontSize:14,marginLeft:8}}>{c.name} - Ata</Text>
+                      </TouchableOpacity>
+                    ))
+                  ) : (
+                    <Text style={{color:'#F59E0B',fontSize:12,marginTop:8}}>Müsait kurye yok</Text>
+                  )}
                   {o.courier_name && <Text style={{color:'#10B981',marginTop:8,fontSize:13}}>✓ Kurye: {o.courier_name}</Text>}
                 </View>
               );
@@ -154,6 +173,7 @@ export default function Admin() {
                 <Text style={s.cardTitle}>{r.name}</Text>
                 <Text style={s.cardText}>{r.phone}</Text>
                 {r.email && <Text style={s.cardText}>{r.email}</Text>}
+                {r.address && <Text style={s.cardText}>{r.address}</Text>}
               </View>
             ))}
           </>
@@ -162,16 +182,25 @@ export default function Admin() {
 
       <Modal visible={showAddRestaurant} animationType="slide" transparent>
         <View style={{flex:1,backgroundColor:'rgba(0,0,0,0.8)',justifyContent:'center',padding:20}}>
-          <View style={{backgroundColor:'#27272A',borderRadius:12,padding:20}}>
+          <View style={{backgroundColor:'#27272A',borderRadius:12,padding:20,maxHeight:'90%'}}>
             <Text style={{fontSize:18,fontWeight:'600',color:'#FAFAFA',marginBottom:16}}>Yeni Restoran</Text>
-            <TextInput style={s.input} placeholder="Restoran Adı *" placeholderTextColor="#6B7280" value={newRestaurant.name} onChangeText={(v) => setNewRestaurant({...newRestaurant, name:v})} />
-            <TextInput style={s.input} placeholder="Kullanıcı Adı *" placeholderTextColor="#6B7280" value={newRestaurant.username} onChangeText={(v) => setNewRestaurant({...newRestaurant, username:v})} autoCapitalize="none" />
-            <TextInput style={s.input} placeholder="Şifre *" placeholderTextColor="#6B7280" value={newRestaurant.password} onChangeText={(v) => setNewRestaurant({...newRestaurant, password:v})} secureTextEntry />
-            <TextInput style={s.input} placeholder="Telefon" placeholderTextColor="#6B7280" value={newRestaurant.phone} onChangeText={(v) => setNewRestaurant({...newRestaurant, phone:v})} />
-            <TextInput style={s.input} placeholder="Email" placeholderTextColor="#6B7280" value={newRestaurant.email} onChangeText={(v) => setNewRestaurant({...newRestaurant, email:v})} autoCapitalize="none" />
-            <TextInput style={s.input} placeholder="Adres" placeholderTextColor="#6B7280" value={newRestaurant.address} onChangeText={(v) => setNewRestaurant({...newRestaurant, address:v})} />
+            <ScrollView>
+              <TextInput style={s.input} placeholder="Restoran Adı *" placeholderTextColor="#6B7280" value={newRestaurant.name} onChangeText={(v) => setNewRestaurant({...newRestaurant, name:v})} />
+              <TextInput style={s.input} placeholder="Kullanıcı Adı *" placeholderTextColor="#6B7280" value={newRestaurant.username} onChangeText={(v) => setNewRestaurant({...newRestaurant, username:v})} autoCapitalize="none" />
+              <TextInput style={s.input} placeholder="Şifre *" placeholderTextColor="#6B7280" value={newRestaurant.password} onChangeText={(v) => setNewRestaurant({...newRestaurant, password:v})} secureTextEntry />
+              <TextInput style={s.input} placeholder="Telefon" placeholderTextColor="#6B7280" value={newRestaurant.phone} onChangeText={(v) => setNewRestaurant({...newRestaurant, phone:v})} />
+              <TextInput style={s.input} placeholder="Email" placeholderTextColor="#6B7280" value={newRestaurant.email} onChangeText={(v) => setNewRestaurant({...newRestaurant, email:v})} autoCapitalize="none" />
+              <TextInput style={s.input} placeholder="Adres" placeholderTextColor="#6B7280" value={newRestaurant.address} onChangeText={(v) => setNewRestaurant({...newRestaurant, address:v})} />
+              
+              <Text style={{fontSize:14,color:'#A1A1AA',marginTop:12,marginBottom:8}}>Restoran Konumu</Text>
+              <View style={{backgroundColor:'#18181B',padding:12,borderRadius:8,marginBottom:12}}>
+                <Text style={{color:'#10B981',fontSize:13}}>📍 Enlem: {newRestaurant.location_lat}</Text>
+                <Text style={{color:'#10B981',fontSize:13,marginTop:4}}>📍 Boylam: {newRestaurant.location_lng}</Text>
+                <Text style={{color:'#6B7280',fontSize:11,marginTop:8}}>Web'de harita çalışmaz, mobilde haritadan seçebilirsiniz</Text>
+              </View>
+            </ScrollView>
             <View style={{flexDirection:'row',gap:12,marginTop:16}}>
-              <TouchableOpacity style={{flex:1,padding:14,borderRadius:8,backgroundColor:'#3F3F46',alignItems:'center'}} onPress={() => setShowAddRestaurant(false)}>
+              <TouchableOpacity style={{flex:1,padding:14,borderRadius:8,backgroundColor:'#3F3F46',alignItems:'center'}} onPress={() => { setShowAddRestaurant(false); setNewRestaurant({ name: '', username: '', password: '', phone: '', email: '', address: '', location_lat: 41.0256, location_lng: 28.6856 }); }}>
                 <Text style={{color:'#FFF',fontWeight:'600'}}>İptal</Text>
               </TouchableOpacity>
               <TouchableOpacity style={{flex:1,padding:14,borderRadius:8,backgroundColor:'#10B981',alignItems:'center'}} onPress={addRestaurant}>
