@@ -11,11 +11,9 @@ export default function CourierHistory() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const { user } = useAuth();
-
   useEffect(() => {
     loadHistory();
   }, []);
-
   const loadHistory = async () => {
     try {
       const response = await api.get('/orders', { params: { courier_id: user?.courier_id, status: 'delivered' } });
@@ -27,7 +25,6 @@ export default function CourierHistory() {
       setRefreshing(false);
     }
   };
-
   if (loading) {
     return (
       <View style={[styles.container, styles.center]}>
@@ -35,16 +32,9 @@ export default function CourierHistory() {
       </View>
     );
   }
-
   if (orders.length === 0) {
-    return (
-      <View style={[styles.container, styles.center]}>
         <Ionicons name="archive-outline" size={64} color={Colors.dark.textSecondary} />
         <Text style={styles.emptyText}>Geçmiş teslimat yok</Text>
-      </View>
-    );
-  }
-
   return (
     <ScrollView
       style={styles.container}
@@ -71,7 +61,6 @@ export default function CourierHistory() {
     </ScrollView>
   );
 }
-
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.dark.background },
   center: { justifyContent: 'center', alignItems: 'center' },

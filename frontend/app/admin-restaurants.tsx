@@ -11,9 +11,7 @@ export default function AdminRestaurants() {
   const [refreshing, setRefreshing] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [form, setForm] = useState({ name: '', phone: '', email: '', address: '', username: '', password: '' });
-
   useEffect(() => { loadData(); }, []);
-
   const loadData = async () => {
     try {
       const res = await api.get('/restaurants');
@@ -25,13 +23,10 @@ export default function AdminRestaurants() {
       setRefreshing(false);
     }
   };
-
   const handleCreate = async () => {
     if (!form.name || !form.username || !form.password) {
       Alert.alert('Hata', 'Zorunlu alanları doldurun');
       return;
-    }
-    try {
       await api.post('/restaurants', form);
       Alert.alert('Başarılı', 'Restoran oluşturuldu');
       setShowModal(false);
@@ -39,9 +34,6 @@ export default function AdminRestaurants() {
       loadData();
     } catch (error: any) {
       Alert.alert('Hata', error.response?.data?.detail || 'Oluşturulamadı');
-    }
-  };
-
   const handleDelete = async (id: string) => {
     Alert.alert('Onayla', 'Bu restoranı silmek istediğinizden emin misiniz?', [
       { text: 'İptal', style: 'cancel' },
@@ -59,10 +51,7 @@ export default function AdminRestaurants() {
         },
       },
     ]);
-  };
-
   if (loading) return <View style={[styles.container, styles.center]}><ActivityIndicator size="large" color={Colors.dark.primary} /></View>;
-
   return (
     <SafeAreaView style={styles.container}>
       <AdminNav active="restaurants" />
@@ -87,7 +76,6 @@ export default function AdminRestaurants() {
           </View>
         ))}
       </ScrollView>
-
       <Modal visible={showModal} animationType="slide" transparent>
         <View style={styles.modalOverlay}>
           <View style={styles.modal}>
@@ -101,18 +89,12 @@ export default function AdminRestaurants() {
             <View style={styles.modalButtons}>
               <TouchableOpacity style={[styles.button, styles.cancelButton]} onPress={() => { setShowModal(false); setForm({ name: '', phone: '', email: '', address: '', username: '', password: '' }); }}>
                 <Text style={styles.buttonText}>İPTAL</Text>
-              </TouchableOpacity>
               <TouchableOpacity style={[styles.button, styles.saveButton]} onPress={handleCreate}>
                 <Text style={styles.buttonText}>KAYDET</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
       </Modal>
     </View>
   );
 }
-
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.dark.background },
   center: { justifyContent: 'center', alignItems: 'center' },

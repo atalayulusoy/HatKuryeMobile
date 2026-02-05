@@ -11,11 +11,9 @@ export default function AdminOrders() {
   const [couriers, setCouriers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-
   useEffect(() => {
     loadData();
   }, []);
-
   const loadData = async () => {
     try {
       const [ordersRes, couriersRes] = await Promise.all([
@@ -31,27 +29,15 @@ export default function AdminOrders() {
       setRefreshing(false);
     }
   };
-
   const assignCourier = async (orderId: string, courierId: string) => {
-    try {
       await api.put(`/orders/${orderId}`, { courier_id: courierId, status: 'assigned' });
       Alert.alert('Başarılı', 'Kurye atandı');
       loadData();
-    } catch (error) {
       Alert.alert('Hata', 'Kurye atanamadı');
-    }
-  };
-
   const updateStatus = async (orderId: string, status: string) => {
-    try {
       await api.put(`/orders/${orderId}`, { status });
       Alert.alert('Başarılı', 'Durum güncellendi');
-      loadData();
-    } catch (error) {
       Alert.alert('Hata', 'Durum güncellenemedi');
-    }
-  };
-
   if (loading) {
     return (
       <View style={[styles.container, styles.center]}>
@@ -59,7 +45,6 @@ export default function AdminOrders() {
       </View>
     );
   }
-
   return (
     <ScrollView
       style={styles.container}
@@ -67,7 +52,6 @@ export default function AdminOrders() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={loadData} tintColor={Colors.dark.primary} />}
     >
       <Text style={styles.title}>Siparişler ({orders.length})</Text>
-
       {orders.map((order) => (
         <View key={order.id} style={styles.card}>
           <View style={styles.header}>
@@ -76,12 +60,10 @@ export default function AdminOrders() {
               <Text style={styles.badgeText}>{getStatusText(order.status)}</Text>
             </View>
           </View>
-
           <Text style={styles.address}>
             {order.address.mahalle}, {order.address.sokak} No:{order.address.bina_no}/{order.address.daire_no}
           </Text>
           <Text style={styles.package}>{order.package_description}</Text>
-
           {order.status === 'pending' && (
             <View style={styles.courierPicker}>
               <Text style={styles.label}>Kurye Ata:</Text>
@@ -98,16 +80,11 @@ export default function AdminOrders() {
                   ))}
                 </Picker>
               </View>
-            </View>
           )}
-
           {order.courier_name && (
             <View style={styles.courierInfo}>
               <Ionicons name="bicycle" size={16} color={Colors.dark.primary} />
               <Text style={styles.courierName}>{order.courier_name}</Text>
-            </View>
-          )}
-
           {order.status === 'assigned' && (
             <TouchableOpacity
               style={styles.button}
@@ -115,13 +92,11 @@ export default function AdminOrders() {
             >
               <Text style={styles.buttonText}>Yola Çıktı</Text>
             </TouchableOpacity>
-          )}
         </View>
       ))}
     </ScrollView>
   );
 }
-
 const getStatusColor = (status: string) => {
   switch (status) {
     case 'pending': return '#F59E0B';
@@ -129,19 +104,13 @@ const getStatusColor = (status: string) => {
     case 'in_transit': return '#8B5CF6';
     case 'delivered': return '#10B981';
     default: return '#6B7280';
-  }
 };
-
 const getStatusText = (status: string) => {
-  switch (status) {
     case 'pending': return 'Beklemede';
     case 'assigned': return 'Atandı';
     case 'in_transit': return 'Yolda';
     case 'delivered': return 'Teslim';
     default: return status;
-  }
-};
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -150,90 +119,50 @@ const styles = StyleSheet.create({
   center: {
     justifyContent: 'center',
     alignItems: 'center',
-  },
   content: {
     padding: 16,
-  },
   title: {
     fontSize: 28,
     fontWeight: '700',
     color: Colors.dark.text,
     marginBottom: 16,
-  },
   card: {
     backgroundColor: Colors.dark.card,
     borderRadius: 12,
-    padding: 16,
     marginBottom: 12,
-  },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
     marginBottom: 8,
-  },
   restaurant: {
     fontSize: 18,
     fontWeight: '600',
-    color: Colors.dark.text,
-  },
   badge: {
     paddingHorizontal: 12,
     paddingVertical: 4,
-    borderRadius: 12,
-  },
   badgeText: {
     color: '#FFF',
     fontSize: 12,
-    fontWeight: '600',
-  },
   address: {
     fontSize: 14,
     color: Colors.dark.textSecondary,
     marginBottom: 4,
-  },
   package: {
-    fontSize: 14,
-    color: Colors.dark.text,
-    marginBottom: 12,
-  },
   courierPicker: {
     marginTop: 8,
-  },
   label: {
-    fontSize: 14,
-    color: Colors.dark.textSecondary,
-    marginBottom: 4,
-  },
   pickerContainer: {
-    backgroundColor: Colors.dark.background,
     borderRadius: 8,
     overflow: 'hidden',
-  },
   picker: {
-    color: Colors.dark.text,
-  },
   courierInfo: {
-    flexDirection: 'row',
-    alignItems: 'center',
     gap: 8,
-    marginTop: 8,
-  },
   courierName: {
-    fontSize: 14,
     color: Colors.dark.primary,
     fontWeight: '500',
-  },
   button: {
     backgroundColor: Colors.dark.primary,
-    borderRadius: 8,
     padding: 12,
-    alignItems: 'center',
     marginTop: 12,
-  },
   buttonText: {
-    color: '#FFF',
-    fontSize: 14,
-    fontWeight: '600',
-  },
 });

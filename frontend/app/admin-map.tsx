@@ -14,7 +14,6 @@ export default function AdminMap() {
     </View>
   );
 }
-
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.dark.background },
   header: { padding: 16, backgroundColor: Colors.dark.card, borderBottomWidth: 1, borderBottomColor: Colors.dark.border },

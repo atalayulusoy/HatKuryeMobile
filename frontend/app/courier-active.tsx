@@ -16,13 +16,11 @@ export default function CourierActive() {
   const { user } = useAuth();
   const { location } = useLocationTracking(true);
   const { expoPushToken } = useNotifications();
-
   useEffect(() => {
     loadActiveOrder();
     const interval = setInterval(loadActiveOrder, 10000);
     return () => clearInterval(interval);
   }, []);
-
   const loadActiveOrder = async () => {
     try {
       const response = await api.get('/orders', { params: { courier_id: user?.courier_id } });
@@ -34,24 +32,17 @@ export default function CourierActive() {
       setLoading(false);
     }
   };
-
   const updateStatus = async (status: string) => {
     if (!order) return;
-    try {
       await api.put(`/orders/${order.id}/status?status=${status}`);
       Alert.alert('Başarılı', 'Durum güncellendi');
       loadActiveOrder();
-    } catch (error) {
       Alert.alert('Hata', 'Durum güncellenemedi');
-    }
-  };
-
   const takephoto = async () => {
     const { status } = await ImagePicker.requestCameraPermissionsAsync();
     if (status !== 'granted') {
       Alert.alert('Hata', 'Kamera izni gerekli');
       return;
-    }
     const result = await ImagePicker.launchCameraAsync({ base64: true, quality: 0.5 });
     if (!result.canceled && result.assets[0].base64) {
       setPhotoUri(result.assets[0].uri);
@@ -61,12 +52,8 @@ export default function CourierActive() {
       } catch (error) {
         Alert.alert('Hata', 'Fotoğraf yüklenemedi');
       }
-    }
-  };
-
   if (loading) return <View style={[styles.container, styles.center]}><ActivityIndicator size="large" color={Colors.dark.primary} /></View>;
   if (!order) return <View style={[styles.container, styles.center]}><Ionicons name="bicycle-outline" size={64} color={Colors.dark.textSecondary} /><Text style={styles.emptyText}>Aktif sipariş yok</Text></View>;
-
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <View style={styles.header}>
@@ -79,19 +66,12 @@ export default function CourierActive() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Restoran</Text>
           <Text style={styles.sectionValue}>{order.restaurant_name}</Text>
-        </View>
         <View style={styles.divider} />
-        <View style={styles.section}>
           <Text style={styles.sectionTitle}>Teslimat Adresi</Text>
           <Text style={styles.sectionValue}>{order.address.mahalle}, {order.address.sokak}</Text>
           <Text style={styles.sectionValue}>Bina: {order.address.bina_no}, Daire: {order.address.daire_no}</Text>
-        </View>
-        <View style={styles.divider} />
-        <View style={styles.section}>
           <Text style={styles.sectionTitle}>Paket</Text>
           <Text style={styles.sectionValue}>{order.package_description}</Text>
-        </View>
-      </View>
       {photoUri && <Image source={{ uri: photoUri }} style={styles.photo} />}
       <View style={styles.actions}>
         {order.status === 'assigned' && (
@@ -109,14 +89,10 @@ export default function CourierActive() {
             <TouchableOpacity style={[styles.button, { backgroundColor: '#10B981' }]} onPress={() => updateStatus('delivered')}>
               <Ionicons name="checkmark-circle" size={20} color="#FFF" />
               <Text style={styles.buttonText}>TESLİM EDİLDİ</Text>
-            </TouchableOpacity>
           </>
-        )}
-      </View>
     </ScrollView>
   );
 }
-
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.dark.background },
   center: { justifyContent: 'center', alignItems: 'center' },

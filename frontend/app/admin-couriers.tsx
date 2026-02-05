@@ -11,9 +11,7 @@ export default function AdminCouriers() {
   const [refreshing, setRefreshing] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [form, setForm] = useState({ name: '', phone: '', email: '', vehicle_type: 'motorcycle', password: '' });
-
   useEffect(() => { loadData(); }, []);
-
   const loadData = async () => {
     try {
       const res = await api.get('/couriers');
@@ -25,13 +23,10 @@ export default function AdminCouriers() {
       setRefreshing(false);
     }
   };
-
   const handleCreate = async () => {
     if (!form.name || !form.phone) {
       Alert.alert('Hata', 'Zorunlu alanları doldurun');
       return;
-    }
-    try {
       await api.post('/couriers', form);
       Alert.alert('Başarılı', 'Kurye oluşturuldu');
       setShowModal(false);
@@ -39,9 +34,6 @@ export default function AdminCouriers() {
       loadData();
     } catch (error: any) {
       Alert.alert('Hata', error.response?.data?.detail || 'Oluşturulamadı');
-    }
-  };
-
   const handleDelete = async (id: string) => {
     Alert.alert('Onayla', 'Bu kuryeyi silmek istediğinizden emin misiniz?', [
       { text: 'İptal', style: 'cancel' },
@@ -59,19 +51,10 @@ export default function AdminCouriers() {
         },
       },
     ]);
-  };
-
   const updateStatus = async (id: string, status: string) => {
-    try {
       await api.put(`/couriers/${id}`, { status });
-      loadData();
-    } catch (error) {
       Alert.alert('Hata', 'Durum güncellenemedi');
-    }
-  };
-
   if (loading) return <View style={[styles.container, styles.center]}><ActivityIndicator size="large" color={Colors.dark.primary} /></View>;
-
   return (
     <View style={styles.container}>
       <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={loadData} tintColor={Colors.dark.primary} />}>
@@ -98,7 +81,6 @@ export default function AdminCouriers() {
                 <TouchableOpacity onPress={() => handleDelete(c.id)}>
                   <Ionicons name="trash-outline" size={20} color={Colors.dark.error} />
                 </TouchableOpacity>
-              </View>
             </View>
             <View style={styles.statusButtons}>
               <TouchableOpacity style={[styles.statusBtn, c.status === 'available' && styles.statusBtnActive]} onPress={() => updateStatus(c.id, 'available')}>
@@ -106,15 +88,11 @@ export default function AdminCouriers() {
               </TouchableOpacity>
               <TouchableOpacity style={[styles.statusBtn, c.status === 'busy' && styles.statusBtnActive]} onPress={() => updateStatus(c.id, 'busy')}>
                 <Text style={[styles.statusBtnText, c.status === 'busy' && styles.statusBtnTextActive]}>Meşgul</Text>
-              </TouchableOpacity>
               <TouchableOpacity style={[styles.statusBtn, c.status === 'offline' && styles.statusBtnActive]} onPress={() => updateStatus(c.id, 'offline')}>
                 <Text style={[styles.statusBtnText, c.status === 'offline' && styles.statusBtnTextActive]}>Çevrimdışı</Text>
-              </TouchableOpacity>
-            </View>
           </View>
         ))}
       </ScrollView>
-
       <Modal visible={showModal} animationType="slide" transparent>
         <View style={styles.modalOverlay}>
           <View style={styles.modal}>
@@ -129,22 +107,15 @@ export default function AdminCouriers() {
                 <Picker.Item label="Bisiklet" value="bicycle" />
                 <Picker.Item label="Araba" value="car" />
               </Picker>
-            </View>
             <View style={styles.modalButtons}>
               <TouchableOpacity style={[styles.button, styles.cancelButton]} onPress={() => { setShowModal(false); setForm({ name: '', phone: '', email: '', vehicle_type: 'motorcycle', password: '' }); }}>
                 <Text style={styles.buttonText}>İPTAL</Text>
-              </TouchableOpacity>
               <TouchableOpacity style={[styles.button, styles.saveButton]} onPress={handleCreate}>
                 <Text style={styles.buttonText}>KAYDET</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
       </Modal>
     </View>
   );
 }
-
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.dark.background },
   center: { justifyContent: 'center', alignItems: 'center' },

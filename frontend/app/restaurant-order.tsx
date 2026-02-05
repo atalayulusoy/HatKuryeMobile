@@ -6,7 +6,6 @@ import Colors from '../constants/Colors';
 import { Picker } from '@react-native-picker/picker';
 
 const MAHALLELER = ['Akevler','Ardağ','Avcılar','Bahcesehir 1','Bahcesehir 2','Birlik','Cumhuriyet','Delibahce','Esenkent','Esenyurt','Fatih','Firuzköy','Güzelyurt','Haramidere','Hasanpaşa','Hoşdünya','İnönü','Karanlık','Kemer','Kentsinti','Kıracdere','Mehterzıngal','Orucreis','Pinartepe','Saadetdere','Talatpaşa','Tayünkent','Turgut Reis','Türkobağı','Yenikent','Yenisehir','Yenizağanos','Zafer'];
-
 export default function RestaurantOrder() {
   const [mahalle, setMahalle] = useState('');
   const [sokak, setSokak] = useState('');
@@ -18,7 +17,6 @@ export default function RestaurantOrder() {
   const [recipientPhone, setRecipientPhone] = useState('');
   const [notes, setNotes] = useState('');
   const [loading, setLoading] = useState(false);
-
   const handleSubmit = async () => {
     if (!mahalle || !sokak || !binaNo || !daireNo || !packageDesc) {
       Alert.alert('Hata', 'Lütfen tüm zorunlu alanları doldurun');
@@ -39,9 +37,7 @@ export default function RestaurantOrder() {
       Alert.alert('Hata', error.response?.data?.detail || 'Sipariş oluşturulamadı');
     } finally {
       setLoading(false);
-    }
   };
-
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <Text style={styles.title}>Yeni Sipariş</Text>
@@ -61,15 +57,11 @@ export default function RestaurantOrder() {
             <Text style={styles.label}>Bina No *</Text>
             <TextInput style={styles.input} value={binaNo} onChangeText={setBinaNo} placeholder="12" placeholderTextColor={Colors.dark.textSecondary} />
           </View>
-          <View style={styles.halfInput}>
             <Text style={styles.label}>Daire No *</Text>
             <TextInput style={styles.input} value={daireNo} onChangeText={setDaireNo} placeholder="5" placeholderTextColor={Colors.dark.textSecondary} />
-          </View>
-        </View>
         <Text style={styles.label}>Adres Tarifi</Text>
         <TextInput style={[styles.input, styles.textArea]} value={tarif} onChangeText={setTarif} placeholder="Opsiyonel" placeholderTextColor={Colors.dark.textSecondary} multiline numberOfLines={2} />
       </View>
-      <View style={styles.section}>
         <Text style={styles.sectionTitle}>Paket Bilgileri</Text>
         <Text style={styles.label}>Paket Açıklaması *</Text>
         <TextInput style={[styles.input, styles.textArea]} value={packageDesc} onChangeText={setPackageDesc} placeholder="2 Pizza, 1 Kola" placeholderTextColor={Colors.dark.textSecondary} multiline numberOfLines={2} />
@@ -79,14 +71,12 @@ export default function RestaurantOrder() {
         <TextInput style={styles.input} value={recipientPhone} onChangeText={setRecipientPhone} placeholder="Opsiyonel" placeholderTextColor={Colors.dark.textSecondary} keyboardType="phone-pad" />
         <Text style={styles.label}>Notlar</Text>
         <TextInput style={[styles.input, styles.textArea]} value={notes} onChangeText={setNotes} placeholder="Ek notlar" placeholderTextColor={Colors.dark.textSecondary} multiline numberOfLines={2} />
-      </View>
       <TouchableOpacity style={[styles.button, loading && styles.buttonDisabled]} onPress={handleSubmit} disabled={loading}>
         {loading ? <ActivityIndicator color="#FFF" /> : <Text style={styles.buttonText}>KURYE ÇAĞIR</Text>}
       </TouchableOpacity>
     </ScrollView>
   );
 }
-
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.dark.background },
   content: { padding: 16 },
