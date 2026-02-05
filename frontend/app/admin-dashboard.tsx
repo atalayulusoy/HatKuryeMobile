@@ -85,7 +85,8 @@ export default function AdminDashboard() {
           <Text style={styles.cardLabel}>Aktif Kurye</Text>
         </View>
       </View>
-    </ScrollView>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
