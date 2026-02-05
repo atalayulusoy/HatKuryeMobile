@@ -134,9 +134,9 @@ export default function Courier() {
         // Start background location updates
         if (backgroundStatus === 'granted') {
           await Location.startLocationUpdatesAsync(LOCATION_TASK_NAME, {
-            accuracy: Location.Accuracy.Balanced,
-            timeInterval: 30000, // 30 seconds
-            distanceInterval: 50, // 50 meters
+            accuracy: Location.Accuracy.BestForNavigation,
+            timeInterval: 1000, // 1 second - real-time updates
+            distanceInterval: 1, // 1 meter
             foregroundService: {
               notificationTitle: 'Hat Kurye',
               notificationBody: 'Konum takibi aktif',
@@ -151,7 +151,7 @@ export default function Courier() {
         locationInterval.current = setInterval(async () => {
           try {
             const loc = await Location.getCurrentPositionAsync({
-              accuracy: Location.Accuracy.Balanced
+              accuracy: Location.Accuracy.BestForNavigation
             });
             setCurrentLocation({
               lat: loc.coords.latitude,
@@ -168,7 +168,7 @@ export default function Courier() {
           } catch (e) {
             console.log('Foreground location error:', e);
           }
-        }, 30000); // 30 seconds
+        }, 1000); // 1 second - real-time updates
 
         // Get initial location
         const loc = await Location.getCurrentPositionAsync({});
