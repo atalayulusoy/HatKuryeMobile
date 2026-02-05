@@ -5,7 +5,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import axios from 'axios';
 import { Ionicons } from '@expo/vector-icons';
-import MapView, { Marker } from 'react-native-maps';
 
 const api = axios.create({ baseURL: process.env.EXPO_PUBLIC_BACKEND_URL + '/api' });
 api.interceptors.request.use(async (config) => { const token = await AsyncStorage.getItem('token'); if (token) config.headers.Authorization = `Bearer ${token}`; return config; });
@@ -16,7 +15,6 @@ export default function Courier() {
   const [user, setUser] = useState(null);
   const [activeTab, setActiveTab] = useState('active');
   const [photo, setPhoto] = useState(null);
-  const [showMap, setShowMap] = useState(false);
   const router = useRouter();
 
   useEffect(() => { loadUser(); }, []);
@@ -94,29 +92,32 @@ export default function Courier() {
                 <Text style={s.value}>{order.restaurant_name}</Text>
                 <Text style={s.label}>Adres</Text>
                 <Text style={s.value}>{order.address?.mahalle}</Text>
-                <TouchableOpacity style={{backgroundColor:'#10B981',padding:12,borderRadius:8,marginTop:8,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8}} onPress={() => setShowMap(!showMap)}>
-                  <Ionicons name="map" size={20} color="#FFF" />
-                  <Text style={{color:'#FFF',fontWeight:'600'}}>HARİTADA GÖR</Text>
-                </TouchableOpacity>
-                {showMap && order.customer_location && Platform.OS !== 'web' && (
-                  <View style={{height:200,borderRadius:12,overflow:'hidden',marginTop:12}}>
-                    <MapView style={{flex:1}} initialRegion={{latitude:order.customer_location.lat,longitude:order.customer_location.lng,latitudeDelta:0.01,longitudeDelta:0.01}}>
-                      <Marker coordinate={{latitude:order.customer_location.lat,longitude:order.customer_location.lng}} title="Müşteri" />
-                    </MapView>
-                    <TouchableOpacity style={{position:'absolute',bottom:16,right:16,backgroundColor:'#10B981',padding:12,borderRadius:8}} onPress={() => openInMaps(order.customer_location.lat, order.customer_location.lng)}>
-                      <Ionicons name="navigate" size={24} color="#FFF" />
-                    </TouchableOpacity>
-                  </View>
+                {order.customer_location && (
+                  <TouchableOpacity style={{backgroundColor:'#3B82F6',padding:12,borderRadius:8,marginTop:8,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8}} onPress={() => openInMaps(order.customer_location.lat, order.customer_location.lng)}>
+                    <Ionicons name="navigate" size={20} color="#FFF" />
+                    <Text style={{color:'#FFF',fontWeight:'600'}}>HARİTADA AÇ</Text>
+                  </TouchableOpacity>
                 )}
                 <Text style={s.label}>Paket</Text>
                 <Text style={s.value}>{order.package_description}</Text>
               </View>
-              {order.status === 'assigned' && <TouchableOpacity style={[s.btn,{backgroundColor:'#10B981'}]} onPress={()=>updateStatus('in_transit')}><Ionicons name="bicycle" size={20} color="#FFF" /><Text style={{color:'#FFF',fontWeight:'600',fontSize:16,marginLeft:8}}>YOLA ÇIKTIM</Text></TouchableOpacity>}
+              {order.status === 'assigned' && (
+                <TouchableOpacity style={[s.btn,{backgroundColor:'#10B981'}]} onPress={()=>updateStatus('in_transit')}>
+                  <Ionicons name="bicycle" size={20} color="#FFF" />
+                  <Text style={{color:'#FFF',fontWeight:'600',fontSize:16,marginLeft:8}}>YOLA ÇIKTIM</Text>
+                </TouchableOpacity>
+              )}
               {order.status === 'in_transit' && (
                 <>
-                  <TouchableOpacity style={[s.btn,{backgroundColor:'#8B5CF6',marginBottom:12}]} onPress={takePhoto}><Ionicons name="camera" size={20} color="#FFF" /><Text style={{color:'#FFF',fontWeight:'600',fontSize:16,marginLeft:8}}>FOTOĞRAF ÇEK</Text></TouchableOpacity>
+                  <TouchableOpacity style={[s.btn,{backgroundColor:'#8B5CF6',marginBottom:12}]} onPress={takePhoto}>
+                    <Ionicons name="camera" size={20} color="#FFF" />
+                    <Text style={{color:'#FFF',fontWeight:'600',fontSize:16,marginLeft:8}}>FOTOĞRAF ÇEK</Text>
+                  </TouchableOpacity>
                   {photo && <Image source={{uri:photo}} style={{width:'100%',height:200,borderRadius:12,marginBottom:12}} />}
-                  <TouchableOpacity style={[s.btn,{backgroundColor:'#10B981'}]} onPress={()=>updateStatus('delivered')}><Ionicons name="checkmark-circle" size={20} color="#FFF" /><Text style={{color:'#FFF',fontWeight:'600',fontSize:16,marginLeft:8}}>TESLİM EDİLDİ</Text></TouchableOpacity>
+                  <TouchableOpacity style={[s.btn,{backgroundColor:'#10B981'}]} onPress={()=>updateStatus('delivered')}>
+                    <Ionicons name="checkmark-circle" size={20} color="#FFF" />
+                    <Text style={{color:'#FFF',fontWeight:'600',fontSize:16,marginLeft:8}}>TESLİM EDİLDİ</Text>
+                  </TouchableOpacity>
                 </>
               )}
             </>
