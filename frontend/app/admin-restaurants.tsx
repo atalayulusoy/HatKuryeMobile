@@ -64,7 +64,8 @@ export default function AdminRestaurants() {
   if (loading) return <View style={[styles.container, styles.center]}><ActivityIndicator size="large" color={Colors.dark.primary} /></View>;
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container}>
+      <AdminNav active="restaurants" />
       <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={loadData} tintColor={Colors.dark.primary} />}>
         <View style={styles.header}>
           <Text style={styles.title}>Restoranlar ({restaurants.length})</Text>
