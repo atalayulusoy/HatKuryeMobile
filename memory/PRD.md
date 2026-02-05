@@ -1,248 +1,185 @@
-# HAT KURYE - Mobile App PRD (Product Requirements Document)
+# HAT KURYE - YENİ SİSTEM PRD
 
-## 🎯 Proje Özeti
-Esenyurt bölgesine özel kurye çağırma ve sipariş yönetim sisteminin tamamen mobil uygulamaya dönüştürülmesi.
+## Sistem Özeti
+Restoran - Admin - Kurye üçlüsünde çalışan GPS tabanlı kurye çağırma ve fiyatlandırma sistemi.
 
-## 👥 Kullanıcı Rolleri
-1. **Admin**: Sistem yönetimi, restoran/kurye/sipariş yönetimi
-2. **Restaurant**: Sipariş oluşturma, geçmiş siparişler
-3. **Courier**: Sipariş alma, GPS tracking, teslimat yapma
+## 1. ADMIN PANELİ
 
-## ✨ Temel Özellikler
-
-### 1. Authentication & Authorization
-- JWT token-based authentication
-- Role-based access control (Admin/Restaurant/Courier)
-- Secure token storage (AsyncStorage)
-- Auto-logout on token expiry
-
-### 2. Admin Panel
-**Dashboard:**
-- Toplam sipariş sayısı
-- Bekleyen siparişler
-- Aktif teslimatlar
-- Günlük teslim edilen siparişler
-- Toplam restoran sayısı
-- Aktif kurye sayısı
-
-**Restoran Yönetimi:**
+### Restoran Yönetimi:
+- Restoran ekle (ad, telefon, email, şifre)
+- **Restoran konumunu haritadan işaretle** (lat/lng kaydet)
 - Restoran listesi
-- Yeni restoran ekleme (ad, kullanıcı adı, şifre, telefon, email, adres)
-- Restoran düzenleme
-- Restoran silme
+- Restoran sil/düzenle
 
-**Kurye Yönetimi:**
-- Kurye listesi
-- Yeni kurye ekleme (ad, telefon, email, araç tipi)
-- Kurye düzenleme (durum: müsait/meşgul/offline)
-- Kurye silme
-- **Kuryelerin GPS konumlarını haritada görme**
-- Kuryelerin mesafe/durum bilgisi
+### Sipariş Yönetimi:
+- Gelen sipariş bildirimi (push notification)
+- Siparişi görüntüle:
+  - Restoran adı
+  - Müşteri adresi (haritada işaretli)
+  - Mesafe (km)
+  - **Otomatik hesaplanan fiyat** (mesafeye göre)
+- GPS'ten müsait kuryeleri gör (haritada konumları)
+- Yakın kuryeyi seç
+- Kuryeye sipariş ata
+- Sipariş durumu takip
 
-**Sipariş Yönetimi:**
-- Tüm siparişleri görme
-- Siparişlere kurye atama (yakın kuryeleri öncelikli göster)
-- Sipariş durumu güncelleme
-- Ödeme durumu takibi
-- Teslimat fotoğraflarını görme
+### Fiyatlandırma (Admin Görür, Kurye Göremez):
+```
+< 5 km   → 120 TL
+5-8 km   → 150 TL
+8-10 km  → 200 TL
+10-15 km → 300 TL
+15-18 km → 400 TL
+18-20 km → 500 TL
+> 20 km  → 600 TL
+```
 
-### 3. Restaurant Panel
-**Sipariş Oluşturma:**
-- Mahalle seçimi (Esenyurt mahalleleri - 40+ mahalle)
-- Detaylı adres girişi:
-  - Sokak/Bulvar
-  - Bina No
-  - Daire No
-  - Adres Tarifi
-- Paket bilgisi
-- Alıcı adı (opsiyonel)
-- Alıcı telefon (opsiyonel)
-- Notlar (opsiyonel)
+### Raporlama:
+- Restoran bazlı rapor:
+  - Günlük/Haftalık/Aylık
+  - Sipariş sayısı
+  - Toplam km
+  - Toplam ödeme
+- **PDF olarak indir**
 
-**Geçmiş Siparişler:**
+## 2. RESTORAN PANELİ
+
+### Kurye Çağırma:
+- Müşteri adresi text input
+- **Haritadan müşteri konumunu işaretle** (lat/lng)
+- Paket açıklaması
+- Müşteri adı (opsiyonel)
+- Müşteri telefon (opsiyonel)
+- **"KURYE ÇAĞIR"** butonu
+- Admin'e bildirim gönder
+
+### Geçmiş Siparişler:
 - Tüm sipariş geçmişi
-- Sipariş detayları
 - Durum takibi
 
-**İstatistikler:**
-- Toplam sipariş
-- Bekleyen sipariş
-- Teslim edilen sipariş
+## 3. KURYE PANELİ
 
-### 4. Courier Panel
-**Aktif Sipariş:**
-- Atanan sipariş detayları
-- Müşteri adres bilgisi
-- Paket bilgisi
-- Restoran bilgisi
-- Harita (müşteri konumu)
-- Durum güncelleme butonları:
+### Aktif Sipariş:
+- Push notification (yeni sipariş atandı)
+- Sipariş detayları:
+  - Restoran adı
+  - Müşteri adresi
+  - **Haritada müşteri konumu** (marker)
+  - Paket bilgisi
+  - **FİYAT GÖSTERİLMEZ**
+- Durum güncelleme:
   - "Yola Çıktım"
   - "Teslim Edildi"
-- Teslimat fotoğrafı çekme (opsiyonel)
 
-**Geçmiş Teslimatlar:**
+### GPS Tracking:
+- Arka planda sürekli konum paylaşımı (her 10 saniye)
+- Admin haritada kuryenin konumunu görür
+
+### Geçmiş Teslimatlar:
 - Tamamlanan siparişler
-- Teslimat fotoğrafları
+- Teslimat tarihleri
 
-**Profil:**
-- Kurye bilgileri
-- Durum değiştirme (Müsait/Meşgul/Offline)
-- Toplam teslimat sayısı
+## 4. TEKNİK GEREKSİNİMLER
 
-**GPS Tracking:**
-- Background location tracking (her 10 saniyede güncelleme)
-- Otomatik konum paylaşımı
-- Batarya optimizasyonu
+### Harita:
+- react-native-maps (Google Maps)
+- Restoran eklerken: Haritadan konum seç
+- Sipariş oluştururken: Müşteri konumunu işaretle
+- Admin: Tüm kuryeleri haritada gör
+- Kurye: Müşteri konumunu haritada gör
 
-### 5. Push Notifications
-**Admin/Restaurant için:**
-- Yeni sipariş bildirimi
-- Sipariş durum değişikliği
-- Kurye atandı bildirimi
+### GPS & Mesafe:
+- expo-location (background tracking)
+- Haversine formula (mesafe hesaplama)
+- Otomatik fiyat hesaplama
 
-**Courier için:**
-- Yeni sipariş atandı
-- Sipariş iptal edildi
-- Acil sipariş bildirimi
+### Notifications:
+- expo-notifications
+- Admin: Yeni sipariş bildirimi
+- Kurye: Sipariş atandı bildirimi
 
-### 6. Harita & GPS Özellikleri
-- Google Maps entegrasyonu
-- Kuryelerin gerçek zamanlı konumları
-- Restoran - Kurye arası mesafe hesaplama
-- Yakın kuryeleri otomatik önerme
-- Müşteri konumunu haritada gösterme
+### PDF Raporlama:
+- react-native-html-to-pdf veya expo-print
+- Günlük/Haftalık/Aylık filtreler
+- Restoran bazlı detay rapor
 
-## 🎨 Tasarım Sistemi
-- **Tema**: Dark Mode (Zinc-950 background)
-- **Accent Color**: Emerald Green (#10B981)
-- **Typography**:
-  - Headers: Barlow (600/700/800)
-  - Body: Inter (400/500)
-- **Touch Targets**: Minimum 44px (iOS) / 48px (Android)
-- **Spacing**: 8pt grid system
-- **Icons**: Expo Vector Icons (MaterialIcons, Ionicons)
+## 5. VERİTABANI ŞEMASI
 
-## 🔧 Teknik Stack
+### Restaurants:
+```
+{
+  id, name, phone, email, 
+  location: { lat, lng },
+  created_at
+}
+```
 
-### Backend
-- FastAPI
-- MongoDB (Motor - async driver)
-- JWT authentication
-- bcrypt password hashing
+### Orders:
+```
+{
+  id, restaurant_id, restaurant_name,
+  customer_address: "text",
+  customer_location: { lat, lng },
+  package_description,
+  customer_name, customer_phone,
+  distance_km,
+  price,  // Admin görür, kurye göremez
+  courier_id, courier_name,
+  status: "pending" | "assigned" | "in_transit" | "delivered",
+  created_at, assigned_at, delivered_at
+}
+```
 
-### Mobile Frontend
-- Expo (SDK 54+)
-- React Native 0.81+
-- TypeScript
-- expo-router (file-based routing)
-- React Navigation (Tab + Stack navigation)
+### Couriers:
+```
+{
+  id, name, phone, email,
+  status: "available" | "busy" | "offline",
+  current_location: { lat, lng, updated_at }
+}
+```
 
-### Kütüphaneler
-**Navigation:**
-- @react-navigation/native
-- @react-navigation/native-stack
-- @react-navigation/bottom-tabs
+## 6. AKIŞ
 
-**State Management:**
-- React Context API
-- AsyncStorage (token storage)
+1. **Restoran** → Müşteri adresini girer + haritada işaretler → "Kurye Çağır"
+2. **Admin** → Bildirim alır → Siparişi görür (haritada kuryeleri de görür) → Yakın kuryeyi seçer → Ata
+3. **Kurye** → Bildirim alır → Sipariş detaylarını görür → "Yola Çıktım" → "Teslim Edildi"
+4. **Admin** → Raporları görüntüler → PDF indirir
 
-**Location & Maps:**
-- expo-location (GPS tracking)
-- react-native-maps (harita gösterimi)
+## 7. FİYAT HESAPLAMA
 
-**Notifications:**
-- expo-notifications (push notifications)
+```javascript
+function calculatePrice(distance_km) {
+  if (distance_km < 5) return 120;
+  if (distance_km < 8) return 150;
+  if (distance_km < 10) return 200;
+  if (distance_km < 15) return 300;
+  if (distance_km < 18) return 400;
+  if (distance_km < 20) return 500;
+  return 600;
+}
+```
 
-**Media:**
-- expo-image-picker (kamera)
-- expo-image (optimize image loading)
+## 8. RAPORLAMA
 
-**Networking:**
-- axios (HTTP client)
+Admin → "Raporlar" tab → Filtreler (Günlük/Haftalık/Aylık, Başlangıç/Bitiş tarihi) → Restoran seç → Göster:
 
-**UI Components:**
-- React Native base components
-- Custom components
+```
+RESTORAN ADI: Belçika Restaurant
+DÖNEM: 01.02.2025 - 07.02.2025
 
-## 📱 Cihaz İzinleri (app.json)
-**iOS (infoPlist):**
-- NSLocationAlwaysAndWhenInUseUsageDescription: "Teslimat sırasında konumunuzu takip etmek için"
-- NSLocationWhenInUseUsageDescription: "Yakın kuryeleri göstermek için"
-- NSCameraUsageDescription: "Teslimat fotoğrafı çekmek için"
-- NSPhotoLibraryUsageDescription: "Teslimat fotoğrafı seçmek için"
+Sipariş Sayısı: 45
+Toplam KM: 287.5 km
+Toplam Ödeme: 8,450 TL
 
-**Android (permissions):**
-- ACCESS_FINE_LOCATION
-- ACCESS_COARSE_LOCATION
-- ACCESS_BACKGROUND_LOCATION
-- CAMERA
+DETAY:
+- 02.02.2025 → 7 sipariş, 48.2 km, 1,200 TL
+- 03.02.2025 → 9 sipariş, 62.1 km, 1,800 TL
+...
+```
 
-## 🔐 Güvenlik
-- JWT token with 24-hour expiry
-- bcrypt password hashing
-- Secure token storage
-- Role-based API access control
-- HTTPS only (production)
+**PDF İndir** butonu
 
-## 📊 API Endpoints
+---
 
-### Authentication
-- POST /api/auth/login
-- GET /api/auth/me
-
-### Restaurants
-- GET /api/restaurants
-- POST /api/restaurants (Admin only)
-- GET /api/restaurants/{id}
-- PUT /api/restaurants/{id} (Admin only)
-- DELETE /api/restaurants/{id} (Admin only)
-
-### Couriers
-- GET /api/couriers
-- POST /api/couriers (Admin only)
-- GET /api/couriers/{id}
-- PUT /api/couriers/{id} (Admin only)
-- DELETE /api/couriers/{id} (Admin only)
-- **POST /api/couriers/location** (Courier - GPS güncelleme)
-- **GET /api/couriers/locations** (Admin/Restaurant - tüm konum)
-- **GET /api/couriers/nearby** (Admin/Restaurant - yakın kuryeler)
-
-### Orders
-- GET /api/orders (role-based filter)
-- POST /api/orders (Restaurant)
-- GET /api/orders/{id}
-- PUT /api/orders/{id} (Admin/Courier)
-- DELETE /api/orders/{id} (Admin only)
-- **POST /api/orders/{id}/photo** (Courier - teslimat fotoğrafı)
-
-### Notifications
-- **POST /api/notifications/register-token** (Tüm roller)
-- **POST /api/notifications/send** (Backend internal)
-
-### Statistics
-- GET /api/stats/dashboard (Admin)
-- GET /api/stats/restaurant/{id} (Restaurant)
-
-## 🚀 Deployment
-- Backend: FastAPI (Docker container)
-- Database: MongoDB
-- Mobile: 
-  - iOS: App Store
-  - Android: Google Play Store
-
-## 📈 Success Metrics
-- Sipariş oluşturma süresi < 30 saniye
-- GPS güncelleme süresi: 10 saniye
-- Push notification delivery: < 2 saniye
-- App crash rate: < 0.1%
-- User rating: 4.5+ stars
-
-## 🔄 Future Enhancements (V2)
-- Multi-language support (EN/TR)
-- In-app chat (Restaurant <-> Courier)
-- Earnings tracking for couriers
-- Route optimization
-- Analytics dashboard
-- Rating system (Restaurant rates Courier)
+ÖNEMLİ: Kurye FİYAT GÖREMEZ. Sadece Admin görür.
