@@ -1,6 +1,6 @@
 import AdminNav from '../components/AdminNav';
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, RefreshControl, ActivityIndicator, TouchableOpacity, TextInput, Alert, Modal } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, RefreshControl, ActivityIndicator, TouchableOpacity, TextInput, Alert, Modal, SafeAreaView } from 'react-native';
 import api from '../services/api';
 import Colors from '../constants/Colors';
 import { Ionicons } from '@expo/vector-icons';
