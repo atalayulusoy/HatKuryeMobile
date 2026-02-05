@@ -62,8 +62,8 @@ async def get_report_summary(
     total_revenue = 0
     total_distance = 0
     
-    def calculate_price(km):
-        if km < 5: return 120
+    def calc_price(km):
+        if km is None or km < 5: return 120
         if km < 8: return 150
         if km < 10: return 200
         if km < 15: return 300
@@ -82,8 +82,8 @@ async def get_report_summary(
                 'total_km': 0,
                 'total_price': 0
             }
-        km = order.get('distance_km', 0)
-        price = calculate_price(km)
+        km = order.get('distance_km') or 0
+        price = calc_price(km)
         restaurant_stats[rest_id]['order_count'] += 1
         restaurant_stats[rest_id]['total_km'] += km
         restaurant_stats[rest_id]['total_price'] += price
