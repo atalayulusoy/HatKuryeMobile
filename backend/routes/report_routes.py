@@ -1,10 +1,31 @@
 from fastapi import APIRouter, Depends
+from fastapi.responses import StreamingResponse
 from datetime import datetime, timezone, timedelta
 from database import get_database
 from auth import get_current_user, require_role
 from typing import Optional
+from io import BytesIO
+from reportlab.lib.pagesizes import A4
+from reportlab.lib import colors
+from reportlab.lib.units import cm
+from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+import os
 
 router = APIRouter(prefix="/reports", tags=["reports"])
+
+def calculate_price(km):
+    """Calculate price based on distance"""
+    if km is None: km = 0
+    if km < 5: return 120
+    if km < 8: return 150
+    if km < 10: return 200
+    if km < 15: return 300
+    if km < 18: return 400
+    if km < 20: return 500
+    return 600
 
 @router.get("/summary")
 async def get_report_summary(
