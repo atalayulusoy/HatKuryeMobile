@@ -4,7 +4,7 @@ import os
 
 import jwt
 from passlib.context import CryptContext
-from fastapi import HTTPException, Security
+from fastapi import HTTPException, Security, Query
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 
 SECRET_KEY = os.getenv("SECRET_KEY", "your-secret-key-change-in-production-123456789")
@@ -12,7 +12,7 @@ ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24  # 24 hours
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-security = HTTPBearer()
+security = HTTPBearer(auto_error=False)  # auto_error=False for query param token support
 
 def hash_password(password: str) -> str:
     return pwd_context.hash(password)
