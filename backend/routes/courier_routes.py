@@ -201,13 +201,6 @@ async def get_courier_locations(
             "status": courier.get("status", "offline"),
             "updated_at": loc.get("updated_at")
         })
-                courier_name=courier["name"],
-                lat=loc["lat"],
-                lng=loc["lng"],
-                accuracy=loc.get("accuracy"),
-                status=courier["status"],
-                updated_at=loc.get("updated_at", "")
-            ))
     
     return locations
 
