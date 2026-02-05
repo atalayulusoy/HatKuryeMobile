@@ -116,7 +116,7 @@ export default function Admin() {
 
   useEffect(() => { if (activeTab === 'reports') loadReports(); }, [activeTab, reportPeriod]);
 
-  if (loading) return <View style={[s.c, {justifyContent:'center',alignItems:'center'}]}><ActivityIndicator size=\"large\" color=\"#10B981\" /></View>;
+  if (loading) return <View style={[s.c, {justifyContent:'center',alignItems:'center'}]}><ActivityIndicator size="large" color="#10B981" /></View>;
 
   return (
     <View style={s.c}>
