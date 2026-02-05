@@ -120,7 +120,7 @@ async def get_report_summary(
 async def download_report_pdf(
     period: str = "daily",
     db=Depends(get_database),
-    current_user: dict = Depends(require_role(["admin"]))
+    current_user: dict = Depends(require_role_with_query_token(["admin"]))
 ):
     """Download report as PDF (Admin only)"""
     
